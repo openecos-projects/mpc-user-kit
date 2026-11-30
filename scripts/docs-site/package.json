@@ -1,0 +1,16 @@
+{
+  "name": "mpc-user-kit-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev ../../build/docs-site --host 127.0.0.1",
+    "build": "node --unhandled-rejections=strict node_modules/vitepress/bin/vitepress.js build ../../build/docs-site",
+    "preview": "vitepress preview ../../build/docs-site --host 127.0.0.1"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

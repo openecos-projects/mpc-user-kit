@@ -1,0 +1,32 @@
+.venv
+build/
+.mpc-workspace.lock
+dist/
+__pycache__/
+*.pyc
+*.fst
+*.vcd
+*.fsdb
+*.log
+*.o
+*.vvp
+obj_dir/
+obj_dir_*/
+
+# Python packaging and editor scratch files
+*.egg-info/
+*.whl
+*.pyo
+*.tmp
+*.bak
+*.orig
+*.rej
+*.swp
+*.swo
+
+# Local template initialization and developer tools
+.tools/
+node_modules/
+.cache/
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,10 @@
+{
+  "pages": [
+    "index.md",
+    "user-kit.md",
+    "user-guide.md",
+    "macro-interface.md",
+    "macro-export.md",
+    "simulation-regression.md"
+  ]
+}
