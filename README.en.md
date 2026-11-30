@@ -2,6 +2,8 @@
 
 [中文说明](README.md)
 
+[Online documentation](https://openecos-projects.github.io/mpc-user-kit/)
+
 Connect your design, simulate it with Verilator, and export RTL for the team's backend tools.
 
 ```sh

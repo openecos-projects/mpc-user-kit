@@ -2,6 +2,8 @@
 
 [English](README.en.md)
 
+[在线文档](https://openecos-projects.github.io/mpc-user-kit/)
+
 接入自己的设计，完成 Verilator 仿真，导出 RTL 后提交团队后端工具。
 
 ```sh

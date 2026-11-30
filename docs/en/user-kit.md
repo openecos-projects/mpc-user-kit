@@ -5,7 +5,7 @@
 Clone the User Kit repository provided for the project. Use a fresh directory for each new design.
 
 ```sh
-git clone <user-kit-repository> user-kit
+git clone https://github.com/openecos-projects/mpc-user-kit.git user-kit
 cd user-kit
 make setup
 make init

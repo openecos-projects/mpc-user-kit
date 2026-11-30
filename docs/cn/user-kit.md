@@ -5,7 +5,7 @@
 从项目提供的 User Kit 仓库克隆工程，每个新设计使用一个新目录。
 
 ```sh
-git clone <user-kit-repository> user-kit
+git clone https://github.com/openecos-projects/mpc-user-kit.git user-kit
 cd user-kit
 make setup
 make init
