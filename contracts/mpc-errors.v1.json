@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "domain": "mpc",
+  "owner": "mpc-user-kit",
+  "slice_version": "1.0.0",
+  "requires_core": ">=1.0.0",
+  "visibility": "public",
+  "namespaces": ["mpc"],
+  "codes": {
+    "mpc.interface.port_mismatch": {
+      "category": "validation",
+      "default_severity": "blocker",
+      "retry_mode": "with_changes",
+      "summary_en": "Top-level port name, width, or scalar split violates the mpc66-v1 interface contract.",
+      "summary_zh": "顶层端口名称、位宽或标量拆分不符合 mpc66-v1 接口规范。"
+    },
+    "mpc.interface.clock_or_reset_missing": {
+      "category": "validation",
+      "default_severity": "blocker",
+      "retry_mode": "with_changes",
+      "summary_en": "Required MPC clock or reset signal binding is missing.",
+      "summary_zh": "缺少必需的 MPC 时钟或复位信号绑定。"
+    },
+    "mpc.package.manifest_invalid": {
+      "category": "contract",
+      "default_severity": "blocker",
+      "retry_mode": "with_changes",
+      "summary_en": "MPC package metadata or checksum manifest is invalid.",
+      "summary_zh": "MPC 封装元数据或校验清单非法。"
+    }
+  }
+}
