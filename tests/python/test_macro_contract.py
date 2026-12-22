@@ -12,7 +12,8 @@ from fixtures import ROOT, fixture, gate_netlist
 from mpc_macro.macro import initialize, prepare, export_rtl, netlist
 from mpc_macro.macro_contract import MacroError, cell_name, load_manifest, object_digest, read_json, write_json
 from mpc_macro.macro_package import archive, unpack, verify
-from mpc_macro.svtools import interface, parse_group, parse_text, compile_tree, emit
+from mpc_macro.simulation import simulate
+from mpc_macro.svtools import check_test_dut, interface, library_texts, parse_group, parse_text, compile_tree, emit
 
 
 class MacroContractTest(unittest.TestCase):
@@ -23,6 +24,56 @@ class MacroContractTest(unittest.TestCase):
         self.user = self.root / 'user'
         fixture(self.user, 'a' * 32, 23)
 
+
+    def test_dut_must_be_the_declared_top_for_both_views(self):
+        rtl = self.user / 'rtl/design.sv'
+        design = rtl.read_text()
+        rtl.write_text(design + design[design.index('module MacroTop'):].replace('MacroTop', 'NewTop'))
+        manifest = read_json(self.user / 'macro.json')
+        manifest['top'] = 'NewTop'
+        write_json(self.user / 'macro.json', manifest)
+        state, prepared = prepare(self.user)
+        shutil.copyfile(prepared / 'design.sv', prepared / 'netlist.sv')
+        with self.assertRaisesRegex(MacroError, 'MacroTb.dut: expected NewTop, got MacroTop'):
+            export_rtl(self.user, state, prepared)
+        for view in ('rtl', 'netlist'):
+            with self.subTest(view=view), patch('mpc_macro.simulation.run') as run:
+                with self.assertRaisesRegex(MacroError, 'expected NewTop, got MacroTop'):
+                    simulate(self.user, state, prepared, view=view, verilator='verilator', timeout=30)
+                run.assert_not_called()
+
+    def test_only_a_direct_dut_qualifies(self):
+        sources = ['module Chip; endmodule']
+        for body in ('Chip other(); // Chip dut()\n', 'if (1) begin : nested Chip dut(); end',
+                     'Chip dut[1:0]();', 'logic dut;'):
+            with self.subTest(body=body), self.assertRaisesRegex(MacroError, 'direct instance Chip dut'):
+                check_test_dut(f'module TB; {body} endmodule', 'TB', 'Chip', sources)
+        check_test_dut('module TB; Chip dut(); endmodule', 'TB', 'Chip', sources)
+
+    def test_ics55_forwarding_is_process_specific(self):
+        model = self.user / 'ff.v'
+        raw = """// 触发器
+module ff(D, Q);
+input D;
+output Q;
+wire delayed_D, delayed_D__bar;
+not (delayed_D__bar, delayed_D);
+assign Q = delayed_D__bar;
+endmodule
+"""
+        model.write_text(raw)
+        group = {'name': 'ics55-9t-basic', 'functional': True, 'sources': ['ff.v']}
+        text = library_texts(self.user, [group])[0][1]
+        self.assertEqual(text.count('assign delayed_D = D;'), 1)
+        self.assertNotIn('assign delayed_D__bar', text)
+        self.assertEqual(model.read_text(), raw)
+        generic = library_texts(self.user, [{**group, 'name': 'generic'}])[0][1]
+        self.assertNotIn('assign delayed_D', generic)
+        with self.assertRaisesRegex(MacroError, 'functional=true'):
+            library_texts(self.user, [{**group, 'functional': False}])
+        model.write_text(raw.replace('delayed_D', 'delayed_unknown'))
+        with self.assertRaisesRegex(MacroError, 'unknown timing input'):
+            library_texts(self.user, [group])
 
     def test_minimal_template_defaults_preserve_export_and_identity(self):
         project = self.root / 'minimal'

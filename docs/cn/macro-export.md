@@ -28,6 +28,8 @@ module、interface、package 保留原名，不追加 UID 或哈希。UID 仅区
 
 若提供的单元模型包含 `specify` 时序块，可在对应 dependency 中设置 `"functional": true`，生成去掉时序块的功能仿真视图，原始模型文件保持不变。默认不启用该选项；这里仅进行功能验证，模型摘要取决于所选视图。
 
+接入 ICsprout55 时，依赖名用 `ics55-9t-basic`，设置 `"functional": true`，按 9THVT、9TLVT、9TSVT 的顺序列出与框架一致的 BASIC 信号模型。共享工具会把时序检查原本驱动的 `delayed_*` 零延时接回输入，保留模型内部的反相信号。这个处理仅用于该命名库，不会修改原文件。可用 `make netlist-check` 验证带触发器的网表。导出前确认模型版本和顺序，框架会比对功能视图的 SHA-256。
+
 同一份内容重复导出得到同一版本目录和 tar；修改设计后重新测试、导出，保留原 UID。`build/prepared/` 是可重新生成的工作目录，提交时使用 `dist/` 中的固定版本。
 
 网表测试是可选的独立步骤，见[仿真说明](simulation-regression.md)。RTL 导出不要求先提供网表，也不会把已配置的网表放进导出结果。

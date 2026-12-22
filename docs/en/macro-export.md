@@ -28,6 +28,8 @@ Declare external functional cell models in `dependencies`. They keep their libra
 
 For cell models containing `specify` timing blocks, set `"functional": true` on the dependency to generate a functional simulation view with those blocks removed. Original files remain unchanged. This option defaults to false; verification here is functional, and model checksums depend on the selected view.
 
+For ICsprout55, name the dependency `ics55-9t-basic`, set `"functional": true` and list the same BASIC signal models as the frame in 9THVT, 9TLVT, 9TSVT order. Only for this library, the shared tools connect `delayed_*` inputs previously driven by timing checks to their pins at zero delay and preserve internal inversions. The source files remain unchanged. Exercise sequential cells with `make netlist-check`. The frame checks the functional view SHA-256 on import, so verify model versions and order before export.
+
 Identical contents produce the same directory and tar on repeated exports. After changing a design, rerun tests and export while retaining its UID. `build/prepared/` is a regenerable working directory; submit a fixed revision from `dist/`.
 
 Netlist testing is an optional separate step described in the [simulation guide](simulation-regression.md). RTL export does not require a netlist and excludes any configured netlist from its outputs.

@@ -16,7 +16,7 @@ from .clean import workspace_lock
 from .macro_contract import (ARTIFACT_FORMAT, INTERFACE, MacroError, cell_name, child, digest,
                             load_manifest, read_json, write_json)
 from .macro_package import archive, seal, verify
-from .svtools import check_netlist, library_texts, normalize, normalized_tests, parse_group
+from .svtools import check_netlist, check_test_dut, library_texts, normalize, normalized_tests, parse_group
 
 
 def initialize(root: Path) -> None:
@@ -87,6 +87,10 @@ def export_rtl(root: Path, state: dict, prepared: Path) -> Path:
             or any(Path(dep["local_source"]).read_text(encoding="utf-8") != text
                    for dep, (_, text) in zip(state["dependencies"], libraries))):
         raise MacroError("design, tests or dependencies changed after prepare; rerun make export")
+    # The Python export API can also be called independently of the CLI.
+    for test in current_tests:
+        check_test_dut(test["text"], test["top"], state["cell"],
+                       [current_design, *(text for _, text in libraries)])
     destination_root = root / "dist"
     destination_root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".rtl-export-", dir=destination_root) as temp:

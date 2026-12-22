@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from .macro_contract import MacroError
+from .svtools import check_test_dut
 
 
 def run(command: list[str], root: Path, log: Path, timeout: int) -> None:
@@ -47,7 +48,10 @@ def simulate(root: Path, state: dict, prepared: Path, *, verilator: str, timeout
         raise MacroError(f"unknown test: {selected}")
     sources = [str(prepared / ("design.sv" if view == "rtl" else "netlist.sv"))]
     sources += [dep["local_source"] for dep in state["dependencies"]]
+    texts = [Path(path).read_text(encoding="utf-8") for path in sources]
     for test in tests:
+        testbench = prepared / f"test-{test['name']}.sv"
+        check_test_dut(testbench.read_text(encoding="utf-8"), test["top"], state["cell"], texts)
         build = root / f"build/tests/{view}-{test['name']}"
         build.mkdir(parents=True, exist_ok=True)
         hook = build / "hooks.sv"
@@ -72,7 +76,7 @@ bind {test['top']} __mpc_trace_{state['uid']} trace_hook();
         hook.write_text(content, encoding="utf-8")
         command = [verilator, "--binary", *verilator_flags(), "--top-module", test["top"],
                    "--Mdir", str(build / "obj"), *sources,
-                   str(prepared / f"test-{test['name']}.sv"), str(hook)]
+                   str(testbench), str(hook)]
         if trace:
             command.append("--trace-fst")
         run(command, root, build / "compile.log", timeout)

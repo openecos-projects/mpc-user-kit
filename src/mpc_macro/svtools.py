@@ -283,6 +283,20 @@ def normalize(root: Path, group: dict, top: str,
     return result, sorted(own)
 
 
+def check_test_dut(testbench: str, top: str, cell: str, sources: list[str]) -> None:
+    """Check the resolved direct child, not a name in a comment or a nested scope."""
+    compilation = compile_tree(parse_text(testbench), top, sources)
+    instance = next((item for item in compilation.getRoot().topInstances if item.name == top), None)
+    if instance is None:
+        raise MacroError(f"test top not found: {top}")
+    children = [item for item in instance.body if item.name == "dut" and item.kind == ast.SymbolKind.Instance]
+    if len(children) != 1:
+        raise MacroError(f"{top}: expected a single direct instance {cell} dut")
+    actual = children[0].definition.name
+    if actual != cell:
+        raise MacroError(f"{top}.dut: expected {cell}, got {actual}")
+
+
 def normalized_tests(root: Path, manifest: dict, definitions: list[str]) -> list[dict]:
     result = []
     for test in manifest["tests"]:
@@ -297,6 +311,47 @@ def normalized_tests(root: Path, manifest: dict, definitions: list[str]) -> list
     return result
 
 
+ICS55_STANDARD_LIBRARY = "ics55-9t-basic"
+
+
+def _ics55_functional(text: str) -> str:
+    # $setuphold and $recrem normally drive delayed_* nets. After removing
+    # specify blocks, forward the real pins at zero delay. Select only nets
+    # whose suffix names an input of this cell (never derived __bar nets).
+    tree = parse_text(text)
+    edits = []
+    members = tree.root.members if tree.root.kind == syntax.SyntaxKind.CompilationUnit else [tree.root]
+    for cell in members:
+        if cell.kind != syntax.SyntaxKind.ModuleDeclaration:
+            continue
+        inputs = {d.name.valueText for port in cell.members
+                  if port.kind == syntax.SyntaxKind.PortDeclaration and str(port.header).strip() == 'input'
+                  for d in port.declarators if hasattr(d, 'name')}
+        for net in cell.members:
+            if net.kind != syntax.SyntaxKind.NetDeclaration:
+                continue
+            links = []
+            for decl in net.declarators:
+                if not hasattr(decl, 'name'):
+                    continue
+                name = decl.name.valueText
+                if name.startswith('delayed_') and not name.endswith('__bar'):
+                    pin = name.removeprefix('delayed_')
+                    if pin not in inputs:
+                        raise MacroError(f'unknown timing input {cell.header.name.valueText}.{pin}')
+                    links.append(f'\n\tassign {name} = {pin};')
+            if links:
+                token = net.getLastToken()
+                edits.append((token.location.offset + len(token.rawText.encode()), ''.join(links)))
+    source = text.encode()
+    parts = []
+    start = 0
+    for offset, links in edits:
+        parts.extend((source[start:offset], links.encode()))
+        start = offset
+    return (b''.join(parts) + source[start:]).decode()
+
+
 def library_texts(root: Path, dependencies: list[dict]) -> list[tuple[str, str]]:
     result = []
     for dep in dependencies:
@@ -304,7 +359,12 @@ def library_texts(root: Path, dependencies: list[dict]) -> list[tuple[str, str]]
         if type(functional) is not bool:
             raise MacroError("library functional must be a boolean")
         tree = parse_group(root, dep, functional_library=functional)
-        result.append((dep["name"], emit(tree, {}, allow_udp=True, functional_library=functional)))
+        text = emit(tree, {}, allow_udp=True, functional_library=functional)
+        if dep["name"] == ICS55_STANDARD_LIBRARY:
+            if not functional:
+                raise MacroError("ICsprout55 9T simulation requires functional=true")
+            text = _ics55_functional(text)
+        result.append((dep["name"], text))
     return result
 
 

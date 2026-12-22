@@ -4,6 +4,8 @@
 
 `make check` prepares RTL, checks its interface, runs Verilator lint, and executes every boundary test. `make check TEST=smoke` selects one test. Each test compiles and runs separately.
 
+Each test top must instantiate the macro directly as `dut`. The tools elaborate the actual design and check that `dut` resolves to the module named by `top` in `macro.json` (default `MacroTop`). Update the testbench whenever the design top changes. Export and import repeat this check. It applies to both RTL and netlist simulation.
+
 `make trace` generates `build/waves/rtl-<test>.fst`; `make wave TEST=smoke` opens it in GTKWave. Tests do not need their own `$dumpfile`.
 
 The tools fail on any overlap in `test_io_oe & dut.io_oe`. Cover reset, functionality, and IO protocols in your tests. Passing two-state simulation does not establish four-state or electrical correctness.
