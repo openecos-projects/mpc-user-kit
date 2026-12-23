@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from .macro_contract import MacroError, PORTS, child
+from .macro_contract import MacroError, PORTS, child, clocked_group
 
 try:
     import pyslang as slang
@@ -300,7 +300,7 @@ def check_test_dut(testbench: str, top: str, cell: str, sources: list[str]) -> N
 def normalized_tests(root: Path, manifest: dict, definitions: list[str]) -> list[dict]:
     result = []
     for test in manifest["tests"]:
-        group = {**manifest["rtl"], "sources": test["sources"]}
+        group = {**clocked_group(manifest), "sources": test["sources"]}
         tree = parse_group(root, group)
         own = declarations(tree)
         if set(own) & set(definitions):

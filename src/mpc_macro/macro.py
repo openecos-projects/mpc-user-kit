@@ -14,7 +14,7 @@ from pathlib import Path
 from .simulation import run, simulate, verilator_flags
 from .clean import workspace_lock
 from .macro_contract import (ARTIFACT_FORMAT, INTERFACE, MacroError, cell_name, child, digest,
-                            load_manifest, read_json, write_json)
+                            clocked_group, load_manifest, read_json, write_json)
 from .macro_package import archive, seal, verify
 from .svtools import check_netlist, check_test_dut, library_texts, normalize, normalized_tests, parse_group
 
@@ -31,7 +31,7 @@ def initialize(root: Path) -> None:
 def prepare(root: Path) -> tuple[dict, Path]:
     manifest = load_manifest(root)
     libraries = library_texts(root, manifest["dependencies"])
-    design, definitions = normalize(root, manifest["rtl"], manifest["top"],
+    design, definitions = normalize(root, clocked_group(manifest), manifest["top"],
                                 [text for _, text in libraries])
     tests = normalized_tests(root, manifest, definitions)
     output = root / "build/prepared"
@@ -45,9 +45,10 @@ def prepare(root: Path) -> tuple[dict, Path]:
         source.write_text(text, encoding="utf-8")
         dependencies.append({"name": name, "sha256": digest(source), "local_source": str(source)})
     state = {"cell": cell_name(manifest), "uid": manifest["uid"], "interface": INTERFACE,
-             "rtl_sha256": digest(output / "design.sv"), "definitions": definitions,
+             "clock": manifest["clock"], "rtl_sha256": digest(output / "design.sv"), "definitions": definitions,
              "dependencies": dependencies, "tests": tests}
     write_json(output / "prepared.json", state)
+    print(f"Clock: {state['clock']['source']} {state['clock']['frequency_mhz']} MHz")
     print(f"Prepared {state['cell']} ({state['rtl_sha256'][:12]})")
     return state, output
 
@@ -71,11 +72,12 @@ def export_rtl(root: Path, state: dict, prepared: Path) -> Path:
     # Never combine previously tested RTL with a different source snapshot.
     libraries = library_texts(root, manifest["dependencies"])
     current_design, current_definitions = normalize(
-        root, manifest["rtl"], manifest["top"], [text for _, text in libraries])
+        root, clocked_group(manifest), manifest["top"], [text for _, text in libraries])
     current_tests = normalized_tests(root, manifest, current_definitions)
     expected_deps = [{"name": name, "sha256": hashlib.sha256(text.encode()).hexdigest()}
                      for name, text in libraries]
     if (state["uid"] != manifest["uid"] or state["cell"] != cell_name(manifest)
+            or state["clock"] != manifest["clock"]
             or state["definitions"] != current_definitions
             or state["rtl_sha256"] != hashlib.sha256(current_design.encode()).hexdigest()
             or (prepared / "design.sv").read_text(encoding="utf-8") != current_design
@@ -109,7 +111,7 @@ def export_rtl(root: Path, state: dict, prepared: Path) -> Path:
         source_paths = set(manifest["rtl"]["sources"])
         source_paths.update(path for test in manifest["tests"] for path in test["sources"])
         # Capture files actually read by the preprocessor, including headers next to sources.
-        groups = [manifest["rtl"]] + [{**manifest["rtl"], "sources": test["sources"]}
+        groups = [clocked_group(manifest)] + [{**clocked_group(manifest), "sources": test["sources"]}
                                      for test in manifest["tests"]]
         for group in groups:
             tree = parse_group(root, group)
@@ -133,7 +135,7 @@ def export_rtl(root: Path, state: dict, prepared: Path) -> Path:
         # Validate the actual copied snapshot, not only the live files read
         # before copying. An editor may save a header while export is running.
         snapshot_design, snapshot_definitions = normalize(
-            staging / "source", manifest["rtl"], manifest["top"], [text for _, text in libraries])
+            staging / "source", clocked_group(manifest), manifest["top"], [text for _, text in libraries])
         snapshot_tests = normalized_tests(staging / "source", manifest, snapshot_definitions)
         if (snapshot_design != current_design or snapshot_tests != current_tests
                 or (staging / "rtl/design.sv").read_text(encoding="utf-8") != current_design
@@ -142,6 +144,7 @@ def export_rtl(root: Path, state: dict, prepared: Path) -> Path:
             raise MacroError("source snapshot changed during export; rerun make export")
         metadata = seal(staging, {
             "format": ARTIFACT_FORMAT, "kind": "rtl-export", "interface": INTERFACE, "uid": manifest["uid"],
+            "clock": manifest["clock"],
             "describe": manifest["describe"], "cell": state["cell"], "views": views,
             "rtl_sha256": state["rtl_sha256"], "tests": tests,
             "dependencies": [{k: v for k, v in dep.items() if k != "local_source"}

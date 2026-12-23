@@ -7,7 +7,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-from .macro_contract import (ARTIFACT_FORMAT, INTERFACE, UID, IDENTIFIER, MacroError, child, digest, fields,
+from .macro_contract import (ARTIFACT_FORMAT, INTERFACE, UID, IDENTIFIER, MacroError, child, clock_config, digest, fields,
                             namespace, owned_name, valid_owned_name, object_digest, read_json, write_json)
 
 
@@ -28,7 +28,7 @@ def verify(directory: Path) -> dict:
     legacy = type(metadata.get("format")) is int and metadata["format"] == 2
     if legacy:
         keys.add("renames")
-    fields(metadata, keys, keys - {"describe"}, "artifact")
+    fields(metadata, keys if legacy else keys | {"clock"}, keys - {"describe"}, "artifact")
     expected = metadata.get("content_sha256")
     if object_digest({k: v for k, v in metadata.items() if k != "content_sha256"}) != expected:
         raise MacroError("artifact manifest checksum mismatch")
@@ -71,6 +71,9 @@ def verify(directory: Path) -> dict:
     for relative, checksum in files.items():
         if digest(child(directory, relative)) != checksum:
             raise MacroError(f"artifact checksum mismatch: {relative}")
+    clock = clock_config(metadata)
+    if "source/macro.json" in files and clock_config(read_json(directory / "source/macro.json")) != clock:
+        raise MacroError("artifact clock does not match source/macro.json")
     views = metadata.get("views", {})
     if not isinstance(views, dict) or not views or set(views) - {"rtl", "netlist"}:
         raise MacroError("artifact must declare RTL or netlist views")

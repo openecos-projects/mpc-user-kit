@@ -94,10 +94,31 @@ def source_group(root: Path, group: dict, context: str) -> dict:
     return {"sources": sources, "include_dirs": includes, "defines": defines}
 
 
+def clock_config(data: dict) -> dict:
+    """Resolve a fixed clock contract without assigning the design to a slot."""
+    clock = data.get("clock", {"source": "board"})
+    fields(clock, {"source", "frequency_mhz"}, {"source"}, "clock")
+    source = clock["source"]
+    if source not in ("board", "pll"):
+        raise MacroError("clock.source must be board or pll")
+    mhz = 100 if source == "pll" else 50
+    freq = clock.get("frequency_mhz", mhz)
+    if type(freq) is not int or freq != mhz:
+        raise MacroError(f"clock.frequency_mhz must be {mhz} for {source}")
+    return {"source": source, "frequency_mhz": mhz}
+
+
+def clocked_group(manifest: dict) -> dict:
+    """Use the same frequency in the DUT, all benches and the source snapshot."""
+    rtl = manifest["rtl"]
+    defines = {**rtl["defines"], "MPC_CLOCK_MHZ": clock_config(manifest)["frequency_mhz"]}
+    return {**rtl, "defines": defines}
+
+
 def load_manifest(root: Path) -> dict:
     data = read_json(root / "macro.json")
     allowed = {"format", "interface", "uid", "describe", "top", "rtl", "tests", "netlist",
-               "dependencies"}
+               "dependencies", "clock"}
     fields(data, allowed, {"uid", "rtl"}, "macro.json")
     data.setdefault("format", FORMAT)
     data.setdefault("interface", INTERFACE)
@@ -112,6 +133,9 @@ def load_manifest(root: Path) -> dict:
     if not isinstance(data["top"], str) or not IDENTIFIER.fullmatch(data["top"]):
         raise MacroError("top must be a SystemVerilog identifier")
     data["rtl"] = source_group(root, data["rtl"], "rtl")
+    data["clock"] = clock_config(data)
+    if "MPC_CLOCK_MHZ" in data["rtl"]["defines"]:
+        raise MacroError("MPC_CLOCK_MHZ is supplied by clock.source")
     tests = data["tests"]
     if not isinstance(tests, list) or not tests:
         raise MacroError("at least one boundary test is required")
