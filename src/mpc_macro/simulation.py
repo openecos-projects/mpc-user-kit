@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .macro_contract import MacroError
+from .macro_contract import IO_WIDTH, MacroError
 from .svtools import check_test_dut
 
 
@@ -56,7 +56,7 @@ def simulate(root: Path, state: dict, prepared: Path, *, verilator: str, timeout
         build.mkdir(parents=True, exist_ok=True)
         hook = build / "hooks.sv"
         content = f'''module __mpc_contention_{state['uid']} (
-  input wire [65:0] external_oe, design_oe
+  input wire [{IO_WIDTH - 1}:0] external_oe, design_oe
 );
   always_comb if (|(external_oe & design_oe))
     $fatal(1, "macro IO contention: external and design output enables overlap");

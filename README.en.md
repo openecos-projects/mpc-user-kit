@@ -16,7 +16,7 @@ make trace
 make export
 ```
 
-Connect only `clock`. The SoC selects the [operating clock](docs/en/macro-interface.md) during reset.
+Use 73 bidirectional IO bits and a single `clock`. The SoC selects the [operating clock](docs/en/macro-interface.md) during reset.
 
 `make init` takes no name argument. Optionally fill in `macro.json.describe`; it defaults to an empty string and may be omitted. `macro.json.top` selects the source top, defaulting to `MacroTop`. The exported top is recorded in `artifact.json.cell` and does not depend on the description.
 

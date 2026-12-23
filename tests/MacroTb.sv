@@ -2,12 +2,12 @@ module MacroTb;
   timeunit 1ns; timeprecision 1ps;
   logic clock;
   logic reset = 1;
-  wire [65:0] io_out, io_oe;
-  tri [65:0] io;
-  logic [65:0] test_io_out = 0;
-  logic [65:0] test_io_oe = 66'b100;
+  wire [72:0] io_out, io_oe;
+  tri [72:0] io;
+  logic [72:0] test_io_out = 0;
+  logic [72:0] test_io_oe = 73'b100;
   MacroTop dut (.clock(clock), .reset(reset), .io_in(io), .io_out(io_out), .io_oe(io_oe));
-  for (genvar i = 0; i < 66; i++) begin : pads
+  for (genvar i = 0; i < 73; i++) begin : pads
     assign io[i] = test_io_oe[i] ? test_io_out[i] : 1'bz;
     assign io[i] = io_oe[i] ? io_out[i] : 1'bz;
   end
@@ -26,7 +26,7 @@ module MacroTb;
     test_io_out[2] = 1;
     @(negedge clock);
     if (io[1:0] !== 2'b10) $fatal(1, "loopback mismatch");
-    if (io_oe !== 66'b11 || io_out[65:2] !== 0)
+    if (io_oe !== 73'b11 || io_out[72:2] !== 0)
       $fatal(1, "unexpected output drive outside the example pins");
     // Reassert between clock edges: reset must disable drive and clear state
     // without waiting for another clock, including in the mapped netlist.
@@ -40,7 +40,7 @@ module MacroTb;
     reset = 0;
     @(posedge clock);
     @(negedge clock);
-    if (io[1:0] !== 2'b01 || io_oe !== 66'b11)
+    if (io[1:0] !== 2'b01 || io_oe !== 73'b11)
       $fatal(1, "restart after reset failed");
     $display("MACRO SMOKE PASS");
     $finish;

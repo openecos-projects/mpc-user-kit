@@ -8,9 +8,10 @@ from pathlib import Path
 
 FORMAT = 1
 ARTIFACT_FORMAT = 3
-INTERFACE = "mpc66-v1"
-PORTS = {"clock": ("In", 1), "reset": ("In", 1), "io_in": ("In", 66),
-         "io_out": ("Out", 66), "io_oe": ("Out", 66)}
+IO_WIDTH = 73
+INTERFACE = "mpc73-v1"
+PORTS = {"clock": ("In", 1), "reset": ("In", 1), "io_in": ("In", IO_WIDTH),
+         "io_out": ("Out", IO_WIDTH), "io_oe": ("Out", IO_WIDTH)}
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_$]*\Z")
 UID = re.compile(r"[0-9a-f]{32}\Z")
 

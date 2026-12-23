@@ -32,6 +32,7 @@ def main():
         archive = next((work / 'dist').glob('*.tar'))
         manifest = unpack(archive, work / 'relocated')
         assert manifest['cell'] == 'MacroTop' and set(manifest['views']) == {'rtl'}
+        assert manifest["interface"] == "mpc73-v1"
         assert "clock" not in manifest
         run([*command, 'clean'], work, logs / 'clean.log', 30)
         assert not (work / 'build').exists()

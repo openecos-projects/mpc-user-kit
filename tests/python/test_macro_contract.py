@@ -265,8 +265,8 @@ endmodule
     def test_interface_rejects_width_order_and_extra_power_pins(self):
         source = self.user / 'rtl/design.sv'
         original = source.read_text()
-        for old, new in (('[65:0] io_in', '[64:0] io_in'),
-                         ('[65:0] io_in', '[0:65] io_in'),
+        for old, new in (('[72:0] io_in', '[65:0] io_in'),
+                         ('[72:0] io_in', '[0:72] io_in'),
                          ('input wire clock, reset', 'input wire [0:0] clock, input wire reset'),
                          ('input wire clock, reset', 'input wire [2:2] clock, input wire reset'),
                          ('input wire clock, reset', 'input wire VDD, clock, reset')):
@@ -276,16 +276,16 @@ endmodule
 
 
     def test_boundary_rejects_overridable_value_and_type_parameters(self):
-        ports = ('input wire clock, reset, input wire [65:0] io_in, '
-                 'output wire [65:0] io_out, io_oe')
+        ports = ('input wire clock, reset, input wire [72:0] io_in, '
+                 'output wire [72:0] io_out, io_oe')
         for header, body in (('#(parameter MODE=1)', ''), ('', 'parameter MODE=1;'),
                              ('#(parameter type T=logic)', ''), ('', 'parameter type T=logic;')):
             with self.subTest(header=header, body=body):
                 text = f'module MacroTop {header} ({ports}); {body} endmodule'
                 with self.assertRaisesRegex(MacroError, 'boundary parameters'):
                     interface(text, 'MacroTop')
-        for header, body in (('#(localparam WIDTH=66)', ''),
-                             ('', 'localparam WIDTH=66; localparam type T=logic;')):
+        for header, body in (('#(localparam WIDTH=73)', ''),
+                             ('', 'localparam WIDTH=73; localparam type T=logic;')):
             interface(f'module MacroTop {header} ({ports}); {body} endmodule', 'MacroTop')
 
 
@@ -367,10 +367,10 @@ endmodule
         module fifo(channel.producer bus, input wire [7:0] a);
           assign bus.data = a;
         endmodule
-        module MacroTop(input wire clock, reset, input wire [65:0] io_in,
-          output wire [65:0] io_out, io_oe);
+        module MacroTop(input wire clock, reset, input wire [72:0] io_in,
+          output wire [72:0] io_out, io_oe);
           channel bus(); fifo u_fifo(.bus(bus), .a(io_in[7:0]));
-          assign io_out = {58'b0, bus.data}; assign io_oe = 66'hff;
+          assign io_out = {65'b0, bus.data}; assign io_oe = 73'hff;
         endmodule
         ''')
         state, output = prepare(self.user)
