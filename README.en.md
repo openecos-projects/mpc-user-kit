@@ -16,7 +16,7 @@ make trace
 make export
 ```
 
-For 100 MHz add `"clock": {"source":"pll","frequency_mhz":100}` to `macro.json`. Omitting the field selects the 50 MHz board clock. See [Clock selection](docs/en/macro-interface.md).
+Connect only `clock`. The SoC selects the [operating clock](docs/en/macro-interface.md) during reset.
 
 `make init` takes no name argument. Optionally fill in `macro.json.describe`; it defaults to an empty string and may be omitted. `macro.json.top` selects the source top, defaulting to `MacroTop`. The exported top is recorded in `artifact.json.cell` and does not depend on the description.
 

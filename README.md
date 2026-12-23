@@ -16,7 +16,7 @@ make trace
 make export
 ```
 
-需要 100 MHz 时，在 `macro.json` 顶层添加 `"clock": {"source":"pll","frequency_mhz":100}`。省略时使用 50 MHz 板钟。见[时钟选择](docs/cn/macro-interface.md)。
+设计只接 `clock`，工作时钟由 SoC 在复位期间选择。见[工作时钟](docs/cn/macro-interface.md)。
 
 `make init` 无需名称参数。项目说明可填写在 `macro.json.describe` 中，默认空字符串，也可以省略。源码顶层由 `macro.json.top` 指定，默认 `MacroTop`；导出顶层名称见 `artifact.json.cell`，不受说明文字影响。
 

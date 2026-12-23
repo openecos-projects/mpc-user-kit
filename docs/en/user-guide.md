@@ -20,8 +20,6 @@ The source top defaults to MacroTop, and tests defaults to `[{"name":"smoke","to
 
 Add top, rtl.include_dirs, rtl.defines, dependencies, or tests when needed. An explicit tests list replaces the default and must not be empty. Each entry has name, top, and sources and shares the RTL include/define settings. Tests must not redefine design modules.
 
-For 100 MHz add `"clock": {"source":"pll"}` next to `rtl` at the top level of `macro.json`. The default is the 50 MHz board clock. Both options use the existing `clock` input. The template bench follows the selection. Match the [selected frequency](macro-interface.md) in custom benches.
-
 ```sh
 make check
 make trace TEST=smoke

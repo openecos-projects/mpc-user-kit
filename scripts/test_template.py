@@ -8,7 +8,6 @@ import tempfile
 from pathlib import Path
 from mpc_macro.simulation import run
 from mpc_macro.macro_package import unpack
-from mpc_macro.macro_contract import clock_config, read_json, write_json
 
 
 def main():
@@ -33,19 +32,11 @@ def main():
         archive = next((work / 'dist').glob('*.tar'))
         manifest = unpack(archive, work / 'relocated')
         assert manifest['cell'] == 'MacroTop' and set(manifest['views']) == {'rtl'}
-        assert 'clock' not in manifest and clock_config(manifest) == {'source': 'board', 'frequency_mhz': 50}
-        path = work / 'macro.json'
-        write_json(path, {**read_json(path), 'clock': {'source': 'pll', 'frequency_mhz': 100}})
-        run([*command, 'trace', 'export'], work, logs / 'pll.log', 600)
-        pll_archive, = set((work / 'dist').glob('*.tar')) - {archive}
-        pll = unpack(pll_archive, work / 'relocated-pll')
-        assert pll['clock'] == {'source': 'pll', 'frequency_mhz': 100}
-        assert pll['uid'] == manifest['uid'] and pll['rtl_sha256'] == manifest['rtl_sha256']
-        assert "500 / 100" in (work / 'relocated-pll/tests/smoke.sv').read_text()
+        assert "clock" not in manifest
         run([*command, 'clean'], work, logs / 'clean.log', 30)
         assert not (work / 'build').exists()
         assert archive.is_file() and (work / 'macro.json').is_file()
-    print('USER KIT TEMPLATE PASS: init, check, trace, export, relocation, 50/100 MHz, clean')
+    print('USER KIT TEMPLATE PASS: init, check, trace, export, relocation, clean')
 
 
 if __name__ == '__main__':

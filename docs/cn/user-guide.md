@@ -20,8 +20,6 @@
 
 需要时再添加 `top`、`rtl.include_dirs`、`rtl.defines`、`dependencies` 或 `tests`。显式 tests 会替换默认列表，不能留空；每项包含 name、top、sources，并共享 RTL 的 include/define 配置。测试不能重复定义设计模块。
 
-如需 100 MHz，在 `macro.json` 顶层与 `rtl` 并列添加 `"clock": {"source":"pll"}`。缺省为 50 MHz 板钟。两个选项都用原有的 `clock` 输入。模板测试台随配置调整，自定义测试台需匹配[所选频率](macro-interface.md)。
-
 ```sh
 make check
 make trace TEST=smoke

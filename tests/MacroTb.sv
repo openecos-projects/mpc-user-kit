@@ -12,8 +12,7 @@ module MacroTb;
     assign io[i] = io_oe[i] ? io_out[i] : 1'bz;
   end
   initial clock = 0;
-  localparam int HALF_PERIOD_NS = 500 / `MPC_CLOCK_MHZ;
-  always #(HALF_PERIOD_NS) clock = ~clock;
+  always #10 clock = ~clock;
   initial begin
     repeat (3) @(posedge clock);
     #1;
