@@ -20,7 +20,7 @@ Outputs are `dist/<uid>-<first16-content-digest>/` and a matching `.tar`. Use th
 | `tests/<name>.sv` | Boundary tests retaining source names |
 | `source/` | Editable snapshots of user RTL, tests, and included files |
 
-`artifact.json.clock` records the source and integer frequency in MHz. The backend implements the design at this frequency. Integration reads the [clock selection](macro-interface.md) from the tar. Export again after a clock change and pair the new tar with the corresponding netlist. Changing only the assembly would leave the previous clock in the export.
+Board exports omit `artifact.json.clock` and resolve to 50 MHz. PLL exports must retain this field with `pll` and 100 MHz. The editable snapshot in `source/macro.json` retains the full clock selection. The backend implements the design at this frequency. Integration reads the [clock selection](macro-interface.md) from the tar. Export again after a clock change and pair the new tar with the corresponding netlist. Changing only the assembly would leave the previous clock in the export.
 
 Use `artifact.json.cell` as the top in the team's backend tools. It equals `macro.json.top`, defaulting to `MacroTop`. Before backend work, agree on a unique top name with the team and update the RTL, testbench references, and `top` together; the tool does not rename them. Optional `describe` text is carried into the export metadata. Editing it preserves the cell name and RTL fingerprint but changes the complete export content digest.
 

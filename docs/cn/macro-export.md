@@ -20,7 +20,7 @@ make export TIMEOUT=600
 | `tests/<name>.sv` | 保留源码名称的边界测试 |
 | `source/` | 用户 RTL、测试及实际 include 的可编辑快照 |
 
-`artifact.json.clock` 记录时钟源和 MHz 整数频率。团队后端按该频率实现用户设计，集成方从 tar 自动读取[时钟选择](macro-interface.md)。更改时钟后必须重新导出，用新 tar 配套新网表，不能只改组装配置。
+板钟包省略 `artifact.json.clock`，接收方按 50 MHz 处理。PLL 包必须保留这个字段，其中记录 `pll` 和 100 MHz。可编辑快照 `source/macro.json` 保留完整时钟配置。团队后端按该频率实现用户设计，集成方从 tar 自动读取[时钟选择](macro-interface.md)。更改时钟后必须重新导出，用新 tar 配套新网表，不能只改组装配置。
 
 `artifact.json.cell` 是团队后端工具应使用的顶层名称。它与 `macro.json.top` 相同，默认 `MacroTop`。提交后端前应与团队确定唯一顶层名，并同步修改 RTL、测试引用和 `top`；工具不会替用户改名。可选 `describe` 只保存项目说明，并写入导出元数据；修改说明不会改变 cell 名或 RTL 指纹，但会改变完整导出版本的内容摘要。
 

@@ -144,7 +144,9 @@ def export_rtl(root: Path, state: dict, prepared: Path) -> Path:
             raise MacroError("source snapshot changed during export; rerun make export")
         metadata = seal(staging, {
             "format": ARTIFACT_FORMAT, "kind": "rtl-export", "interface": INTERFACE, "uid": manifest["uid"],
-            "clock": manifest["clock"],
+            # The format-3 default is the board clock. Keep that wire format
+            # readable by importers which reject any unknown metadata field.
+            **({"clock": manifest["clock"]} if manifest["clock"]["source"] == "pll" else {}),
             "describe": manifest["describe"], "cell": state["cell"], "views": views,
             "rtl_sha256": state["rtl_sha256"], "tests": tests,
             "dependencies": [{k: v for k, v in dep.items() if k != "local_source"}

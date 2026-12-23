@@ -28,7 +28,7 @@ Keep the UID from `make init` and your other settings. Add this top-level field 
 {"clock": {"source": "pll", "frequency_mhz": 100}}
 ```
 
-Choose `board` (default, 50 MHz) or `pll` (100 MHz). The optional integer frequency must match the source. Run `make check`, `make trace` and `make export` and submit the new tar. Integration reads `artifact.json.clock`. Implement any netlist for the same frequency and communicate the clock choice with a standalone netlist.
+Choose `board` (default, 50 MHz) or `pll` (100 MHz). The optional integer frequency must match the source. Run `make check`, `make trace` and `make export` and submit the new tar. Board exports omit the default clock field. PLL exports carry `artifact.json.clock` and require a Frame importer with user PLL support. Implement any netlist for the same frequency and communicate the clock choice with a standalone netlist.
 
 Use the existing `clock` input. The frame shares one PLL between slots. It waits for startup and output activity and delivers at least two rising edges under reset. Expect the clock to stop when inactive or isolated on a fault. Clear output enables during reset. The clock source is fixed at build time. No extra pins or local PLL instance are needed.
 

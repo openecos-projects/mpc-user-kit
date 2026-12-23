@@ -18,6 +18,21 @@ class ClockTest(unittest.TestCase):
             with self.subTest(clock=bad), self.assertRaises(MacroError):
                 clock_config({"clock": bad})
 
+    def test_board_exports_use_the_default_format_3_clock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fixture(root, "b" * 32, 10)
+            path = root / "macro.json"
+            original = read_json(path)
+            for i, config in enumerate(({}, {"clock": {"source": "board", "frequency_mhz": 50}})):
+                write_json(path, {**original, **config})
+                folder = root / f"board-{i}"
+                meta = unpack(export_rtl(root, *prepare(root)), folder)
+                self.assertEqual(meta["format"], 3)
+                self.assertNotIn("clock", meta)
+                self.assertEqual(clock_config(meta), {"source": "board", "frequency_mhz": 50})
+                self.assertEqual(read_json(folder / "source/macro.json")["clock"], clock_config(meta))
+
     def test_clock_is_bound_to_preparation_export_and_sources(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

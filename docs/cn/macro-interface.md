@@ -28,7 +28,7 @@
 {"clock": {"source": "pll", "frequency_mhz": 100}}
 ```
 
-`source` 可选 `board`（默认 50 MHz）或 `pll`（100 MHz）。频率可省略，填写时必须为匹配的整数。用 `make check`、`make trace` 和 `make export` 重新验证并提交新 tar。声明写入 `artifact.json.clock`，由集成工具接入。网表必须按同一频率实现，单独提交网表时还需告知集成人员时钟选择。
+`source` 可选 `board`（默认 50 MHz）或 `pll`（100 MHz）。频率可省略，填写时必须为匹配的整数。用 `make check`、`make trace` 和 `make export` 重新验证并提交新 tar。导出包省略默认板钟字段。PLL 包显式写入 `artifact.json.clock`，须交给支持用户 PLL 的 Frame。网表必须按同一频率实现，单独提交网表时还需告知集成人员时钟选择。
 
 用户 RTL 直接使用 `clock`。框架在槽位之间共享 PLL，选中后等待启动和输出活动，开钟后保持复位至少两个上升沿。未选中或失钟隔离时不应依赖时钟继续运行。输出使能在复位时应归零。用户无需实例化 PLL 或增加引脚，运行期间不能更换时钟源。
 

@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from mpc_macro.simulation import run
 from mpc_macro.macro_package import unpack
-from mpc_macro.macro_contract import read_json, write_json
+from mpc_macro.macro_contract import clock_config, read_json, write_json
 
 
 def main():
@@ -33,7 +33,7 @@ def main():
         archive = next((work / 'dist').glob('*.tar'))
         manifest = unpack(archive, work / 'relocated')
         assert manifest['cell'] == 'MacroTop' and set(manifest['views']) == {'rtl'}
-        assert manifest['clock'] == {'source': 'board', 'frequency_mhz': 50}
+        assert 'clock' not in manifest and clock_config(manifest) == {'source': 'board', 'frequency_mhz': 50}
         path = work / 'macro.json'
         write_json(path, {**read_json(path), 'clock': {'source': 'pll', 'frequency_mhz': 100}})
         run([*command, 'trace', 'export'], work, logs / 'pll.log', 600)
