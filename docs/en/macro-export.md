@@ -20,9 +20,9 @@ Outputs are `dist/<uid>-<first16-content-digest>/` and a matching `.tar`. Use th
 | `tests/<name>.sv` | Boundary tests retaining source names |
 | `source/` | Editable snapshots of user RTL, tests, and included files |
 
-Use `artifact.json.cell` as the top in the team's backend tools. It equals `macro.json.top`, defaulting to `MacroTop`. Before backend work, agree on a unique top name with the team and update the RTL, testbench references, and `top` together; the tool does not rename them. Optional `describe` text is carried into the export metadata. Editing it preserves the cell name and RTL fingerprint but changes the complete export content digest.
+The exported `artifact.json.cell` equals `macro.json.top`. Keep the default `MacroTop`. The integration team tracks independent projects by UID and coordinates naming. Editing the optional `describe` changes the archive digest while leaving the top name and RTL fingerprint intact.
 
-Modules, interfaces, and packages keep their original names without UID or hash suffixes. The UID identifies the macro, `rtl_sha256` identifies canonical RTL, and `content_sha256` identifies the complete revision. New exports use format 3 with kind `rtl-export` and omit `renames`. Already hardened older deliveries must keep their original cell names and matching views; do not mix them with a fresh export.
+Submit the complete tar archive with format 3, kind `rtl-export` and interface `mpc73-v1`. Modules, interfaces and packages keep their names. The `rtl_sha256` field identifies canonical RTL and `content_sha256` identifies the complete revision. For an interface mismatch, check the Kit version and the 73-bit RTL and testbench ports, then export again.
 
 Declare external functional cell models in `dependencies`. They keep their library names; exports record normalized model checksums, and models are supplied separately. `rtl.f` lists only user design RTL; configure external libraries in the consuming tools.
 

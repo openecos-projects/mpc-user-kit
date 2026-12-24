@@ -26,9 +26,9 @@ make trace TEST=smoke
 make export
 ```
 
-`make prepare` 展开 include 和编译宏，保留 module、interface 和 package 原名。`build/prepared/prepared.json` 记录顶层、定义列表及 RTL 指纹，不再生成名称映射。
+`make prepare` 展开 include 和编译宏，保留 module、interface 和 package 原名。`build/prepared/prepared.json` 记录顶层、定义列表及 RTL 指纹。
 
-`make export` 输出包含宏边界的完整 RTL，`artifact.json.cell` 等于 `macro.json.top`，默认是 `MacroTop`。提交团队后端前，为宏确定可读且唯一的顶层名，例如 `UartMacro`，同步修改 RTL 模块声明、测试中的实例类型和 `macro.json.top`，再运行测试和导出。仅修改 JSON 不会自动重命名 RTL。正式提交使用 `dist/` 中的版本。标准单元、SRAM 等外部功能模型通过 `dependencies` 声明并保留库原名。
+`make export` 保留源码中的顶层名称，`artifact.json.cell` 与 `macro.json.top` 一致。沿用模板的 `MacroTop`，将 `dist/` 中的完整 tar 包交给集成方。标准单元、SRAM 等外部功能模型通过 `dependencies` 声明并保留库原名。
 
 当前工具不支持 bind/config/defparam、嵌套设计声明、UDP、program、virtual interface 和 unconnected_drive 指令。全局类型应放进 package，import 应放在 module/interface/package 的作用域内。时间单位使用 timescale 指令或作用域内 timeunit，不在 compilation-unit 作用域声明。无法解析的跨层引用会报错。
 

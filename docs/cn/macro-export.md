@@ -20,9 +20,9 @@ make export TIMEOUT=600
 | `tests/<name>.sv` | 保留源码名称的边界测试 |
 | `source/` | 用户 RTL、测试及实际 include 的可编辑快照 |
 
-`artifact.json.cell` 是团队后端工具应使用的顶层名称。它与 `macro.json.top` 相同，默认 `MacroTop`。提交后端前应与团队确定唯一顶层名，并同步修改 RTL、测试引用和 `top`；工具不会替用户改名。可选 `describe` 只保存项目说明，并写入导出元数据；修改说明不会改变 cell 名或 RTL 指纹，但会改变完整导出版本的内容摘要。
+`artifact.json.cell` 与 `macro.json.top` 相同。保留默认的 `MacroTop`，集成方按 UID 区分独立项目并统一处理命名。可选的 `describe` 只保存项目说明。修改说明会改变完整导出包的内容摘要，顶层名和 RTL 指纹保持不变。
 
-module、interface、package 保留原名，不追加 UID 或哈希。UID 仅区分宏身份，`rtl_sha256` 区分规范 RTL 内容，`content_sha256` 区分完整导出版本。导出格式为 3，类型为 `rtl-export`，不再包含 `renames`。已完成后端的旧交付应继续使用旧 cell 名及其配套视图，不要重新导出后混用。
+提交完整 tar 包，使用格式 3、类型 `rtl-export`、接口 `mpc73-v1`。module、interface、package 均保留原名。`rtl_sha256` 标识规范 RTL，`content_sha256` 标识完整导出版本。接口不匹配时请核对 Kit 版本，检查 RTL 和测试台的 73 位端口后重新导出。
 
 外部单元功能模型通过 `dependencies` 声明，保留库原名；导出记录规范化模型摘要，模型单独提供。`rtl.f` 只列出用户设计 RTL，所需外部库由使用方配置。
 

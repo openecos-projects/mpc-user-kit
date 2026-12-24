@@ -28,7 +28,7 @@ make export
 
 `make prepare` expands includes and compilation macros while preserving module, interface, and package names. `build/prepared/prepared.json` records the top, definition list, and RTL fingerprint without a rename map.
 
-`make export` produces complete RTL with the macro boundary. `artifact.json.cell` equals `macro.json.top`, defaulting to `MacroTop`. Before backend work, select a readable unique top such as `UartMacro`, update the RTL declaration, testbench instance type, and `macro.json.top`, then test and export again. Editing JSON alone does not rename RTL. Submit revisions from `dist/`. Declare external functional models such as standard cells and SRAMs in `dependencies`; their library names are preserved.
+`make export` preserves the source top name. The exported `artifact.json.cell` matches `macro.json.top`. Keep the template top `MacroTop` and submit the full tar archive from `dist/`. Declare external functional models such as standard cells and SRAMs in `dependencies` with their original library names.
 
 The current tools do not support bind/config/defparam, nested design declarations, UDPs, programs, virtual interfaces, or unconnected_drive directives. Put global types in packages and imports inside module/interface/package scopes. Use timescale directives or timeunit inside a named scope, rather than compilation-unit timeunit declarations. Unresolved cross-hierarchy references fail validation.
 
