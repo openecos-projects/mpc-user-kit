@@ -25,6 +25,22 @@ class MacroContractTest(unittest.TestCase):
         fixture(self.user, 'a' * 32, 23)
 
 
+    def test_version_errors_report_received_and_expected_values(self):
+        from mpc_macro.macro_package import seal
+        from mpc_macro.macro_contract import read_json
+        package = self.root / "export"
+        meta = unpack(export_rtl(self.user, *prepare(self.user)), package)
+        meta.pop("content_sha256")
+        for key, value, message in (("interface", "mpc66-v1", "mpc66-v1.*expected 'mpc73-v1'.*73-bit"),
+                                    ("format", 99, "format 99, expected 2 or 3")):
+            seal(package, {**meta, key: value})
+            with self.assertRaisesRegex(MacroError, message):
+                verify(package)
+        path = self.user / "macro.json"
+        write_json(path, {**read_json(path), "interface": "mpc66-v1"})
+        with self.assertRaisesRegex(MacroError, "macro.json interface 'mpc66-v1'.*mpc73-v1"):
+            load_manifest(self.user)
+
     def test_dut_must_be_the_declared_top_for_both_views(self):
         rtl = self.user / 'rtl/design.sv'
         design = rtl.read_text()

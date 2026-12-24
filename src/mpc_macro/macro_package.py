@@ -7,8 +7,8 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-from .macro_contract import (ARTIFACT_FORMAT, INTERFACE, UID, IDENTIFIER, MacroError, child, digest, fields,
-                            namespace, owned_name, valid_owned_name, object_digest, read_json, write_json)
+from .macro_contract import (ARTIFACT_FORMAT, UID, IDENTIFIER, MacroError, child, digest, fields,
+                            check_version, namespace, owned_name, valid_owned_name, object_digest, read_json, write_json)
 
 
 def seal(directory: Path, metadata: dict) -> dict:
@@ -32,8 +32,7 @@ def verify(directory: Path) -> dict:
     expected = metadata.get("content_sha256")
     if object_digest({k: v for k, v in metadata.items() if k != "content_sha256"}) != expected:
         raise MacroError("artifact manifest checksum mismatch")
-    if type(metadata["format"]) is not int or metadata["format"] not in (2, ARTIFACT_FORMAT) or metadata["interface"] != INTERFACE:
-        raise MacroError("unsupported artifact format/interface")
+    check_version(metadata, "artifact", (2, ARTIFACT_FORMAT))
     if metadata["kind"] not in ("rtl-export", "netlist-import"):
         raise MacroError("unsupported artifact kind")
     if not isinstance(metadata.get("uid"), str) or not UID.fullmatch(metadata["uid"]):

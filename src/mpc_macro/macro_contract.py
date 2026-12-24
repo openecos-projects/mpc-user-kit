@@ -20,6 +20,16 @@ class MacroError(ValueError):
     pass
 
 
+def check_version(data: dict, context: str, formats: tuple[int, ...]) -> None:
+    version = data["format"]
+    if type(version) is not int or version not in formats:
+        expected = " or ".join(map(str, formats))
+        raise MacroError(f"{context} format {version!r}, expected {expected}")
+    if data["interface"] != INTERFACE:
+        raise MacroError(f"{context} interface {data['interface']!r}, expected {INTERFACE!r} "
+                         f"({IO_WIDTH}-bit IO). Check the RTL and test widths and re-export with the matching User Kit.")
+
+
 def read_json(path: Path) -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -104,8 +114,7 @@ def load_manifest(root: Path) -> dict:
     data.setdefault("interface", INTERFACE)
     data.setdefault("top", "MacroTop")
     data.setdefault("tests", [{"name": "smoke", "top": "MacroTb", "sources": ["tests/MacroTb.sv"]}])
-    if type(data["format"]) is not int or data["format"] != FORMAT or data["interface"] != INTERFACE:
-        raise MacroError("unsupported macro format or interface version")
+    check_version(data, "macro.json", (FORMAT,))
     if not isinstance(data["uid"], str) or not UID.fullmatch(data["uid"]):
         raise MacroError("uid must be 32 lowercase hexadecimal digits; run make init once")
     if not isinstance(data.setdefault("describe", ""), str):
