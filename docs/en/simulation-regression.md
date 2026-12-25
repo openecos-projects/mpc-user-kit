@@ -43,4 +43,6 @@ To optionally test a returned signal netlist, add the following fields to `macro
 
 Preserve the exported top name and five boundary ports. Synthesis may flatten or rename internal logic. `dependencies` supplies external Verilog functional models such as standard cells. The same boundary tests run against the netlist; use `TEST=smoke` to select one. These are functional tests, not a formal equivalence proof. Netlist testing is not required before RTL export.
 
+Netlists use their own `netlist.defines`. If the default expansion differs from `SYNTHESIS=1`, confirm the intended signal netlist, add `"SYNTHESIS": 1` to `netlist.defines` and rerun `make netlist-check`. Supply the same configuration to the integration team.
+
 Logs are in `build/lint.log` and `build/tests/<rtl|netlist>-<test>/{compile,run}.log`. Each compilation/runtime process has a default timeout of 180 seconds; change it with `TIMEOUT=600`. `make clean-dry-run` previews cleanup. `make clean` removes build and Python caches in tool/test directories while preserving macro.json, source files, dist exports, and installed tools. Stop running simulations before cleaning. Make entry points disable Python bytecode cache writes by default.

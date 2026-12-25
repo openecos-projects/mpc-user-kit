@@ -105,6 +105,20 @@ def source_group(root: Path, group: dict, context: str) -> dict:
     return {"sources": sources, "include_dirs": includes, "defines": defines}
 
 
+def validate_tests(root: Path, tests: list) -> None:
+    if not isinstance(tests, list) or not tests:
+        raise MacroError("at least one boundary test is required")
+    names = set()
+    for test in tests:
+        fields(test, {"name", "top", "sources"}, {"name", "top", "sources"}, "test")
+        if not isinstance(test["name"], str) or not re.fullmatch(r"[A-Za-z0-9_-]+", test["name"]):
+            raise MacroError("test name must contain letters, numbers, '_' or '-'")
+        if test["name"] in names or not isinstance(test["top"], str) or not IDENTIFIER.fullmatch(test["top"]):
+            raise MacroError("duplicate test name or invalid test top")
+        names.add(test["name"])
+        source_group(root, {"sources": test["sources"]}, "test")
+
+
 def load_manifest(root: Path) -> dict:
     data = read_json(root / "macro.json")
     allowed = {"format", "interface", "uid", "describe", "top", "rtl", "tests", "netlist",
@@ -122,18 +136,7 @@ def load_manifest(root: Path) -> dict:
     if not isinstance(data["top"], str) or not IDENTIFIER.fullmatch(data["top"]):
         raise MacroError("top must be a SystemVerilog identifier")
     data["rtl"] = source_group(root, data["rtl"], "rtl")
-    tests = data["tests"]
-    if not isinstance(tests, list) or not tests:
-        raise MacroError("at least one boundary test is required")
-    names = set()
-    for test in tests:
-        fields(test, {"name", "top", "sources"}, {"name", "top", "sources"}, "test")
-        if not isinstance(test["name"], str) or not re.fullmatch(r"[A-Za-z0-9_-]+", test["name"]):
-            raise MacroError("test name must contain letters, numbers, '_' or '-'")
-        if test["name"] in names or not isinstance(test["top"], str) or not IDENTIFIER.fullmatch(test["top"]):
-            raise MacroError("duplicate test name or invalid test top")
-        names.add(test["name"])
-        source_group(root, {"sources": test["sources"]}, "test")
+    validate_tests(root, data["tests"])
     if data.get("netlist") is not None:
         data["netlist"] = source_group(root, data["netlist"], "netlist")
     dependencies = data.setdefault("dependencies", [])

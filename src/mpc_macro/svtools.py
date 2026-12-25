@@ -296,19 +296,20 @@ def normalize(root: Path, group: dict, top: str,
     return result, sorted(own)
 
 
-def check_synthesis_view(root: Path, group: dict, expected: str) -> None:
-    """The single published RTL file must match the synthesis expansion."""
+def check_synthesis_view(root: Path, group: dict, expected: str, *, view: str = "rtl") -> None:
+    """A single published design view must match the synthesis expansion."""
+    label = "RTL" if view == "rtl" else "netlist"
     # Re-run the preprocessor so nested headers and indirect defines are
     # checked too. The normalized text already consumed all directives.
     defines = {**group.get("defines", {}), "SYNTHESIS": 1}
     try:
         synthesis = emit(parse_group(root, {**group, "defines": defines}), {})
     except MacroError as exc:
-        raise MacroError(f"cannot expand RTL with SYNTHESIS=1: {exc}") from exc
+        raise MacroError(f"cannot expand {label} with SYNTHESIS=1: {exc}") from exc
     if synthesis != expected:
-        raise MacroError("SYNTHESIS=1 changes the exported RTL. Set rtl.defines.SYNTHESIS "
-                         "to 1 in macro.json and retest the synthesis view, or move "
-                         "simulation-only logic into the testbench.")
+        raise MacroError(f"SYNTHESIS=1 changes the exported {label}. Set {view}.defines.SYNTHESIS "
+                         "to 1 and retest the synthesis view, or move simulation-only logic "
+                         "into the testbench.")
 
 
 def check_test_dut(testbench: str, top: str, cell: str, sources: list[str]) -> None:
@@ -329,11 +330,16 @@ def check_test_dut(testbench: str, top: str, cell: str, sources: list[str]) -> N
                          "successful check, before $finish")
 
 
+def test_group(rtl: dict, test: dict) -> dict:
+    """Share user parameters and include paths without suppressing simulation checks."""
+    defines = {k: v for k, v in rtl.get("defines", {}).items() if k != "SYNTHESIS"}
+    return {**rtl, "sources": test["sources"], "defines": defines}
+
+
 def normalized_tests(root: Path, manifest: dict, definitions: list[str]) -> list[dict]:
     result = []
     for test in manifest["tests"]:
-        group = {**manifest["rtl"], "sources": test["sources"]}
-        tree = parse_group(root, group)
+        tree = parse_group(root, test_group(manifest["rtl"], test))
         own = declarations(tree)
         if set(own) & set(definitions):
             raise MacroError("testbench must not redefine design modules or packages")
@@ -413,5 +419,6 @@ def netlist_text(root: Path, group: dict, cell: str, libraries: list[str]) -> st
     if cell not in own:
         raise MacroError(f"netlist does not define the declared macro cell: {cell}")
     text = emit(tree, {})
+    check_synthesis_view(root, group, text, view="netlist")
     interface(text, cell, libraries)
     return text

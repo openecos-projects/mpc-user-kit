@@ -197,6 +197,36 @@ endmodule
         self.assertIn("8'd12", rtl)
         self.assertNotIn("8'd23", rtl)
 
+    def test_testbench_keeps_checks_and_headers_when_rtl_selects_synthesis(self):
+        manifest = read_json(self.user / 'macro.json')
+        manifest['rtl']['defines'] = {'SYNTHESIS': 1, 'WIDTH': 94}
+        write_json(self.user / 'macro.json', manifest)
+        header = self.user / 'tests/check.svh'
+        header.write_text('initial if (`WIDTH != 94) $fatal(1, "wrong width");\n')
+        tb = self.user / 'tests/tb.sv'
+        tb.write_text(tb.read_text().replace('  logic clock;',
+            '`ifndef SYNTHESIS\n`include "check.svh"\n`endif\n  logic clock;'))
+        package = export_rtl(self.user, *prepare(self.user))
+        target = self.root / 'unpacked'
+        meta = unpack(package, target)
+        self.assertEqual((target / 'source/tests/check.svh').read_bytes(), header.read_bytes())
+        self.assertIn('if (94 != 94)', (target / meta['tests'][0]['source']).read_text())
+
+    def test_netlist_must_match_synthesis_expansion(self):
+        gate_netlist(self.user, 'a' * 32, 23)
+        path = self.user / 'backend/design.v'
+        path.write_text(path.read_text().replace("8'd23", "`VALUE"))
+        path.write_text("`ifdef SYNTHESIS\n`define VALUE 8'd42\n`else\n"
+                        "`define VALUE 8'd23\n`endif\n" + path.read_text())
+        with self.assertRaisesRegex(MacroError, "netlist.defines.SYNTHESIS"):
+            netlist(self.user, *prepare(self.user))
+        manifest = read_json(self.user / 'macro.json')
+        manifest['netlist']['defines'] = {'SYNTHESIS': 1}
+        write_json(self.user / 'macro.json', manifest)
+        state, prepared = prepare(self.user)
+        netlist(self.user, state, prepared)
+        self.assertIn("8'd42", (prepared / 'netlist.sv').read_text())
+
     def test_missing_synthesis_include_fails_before_publication(self):
         header = self.user / "rtl/config.svh"
         header.write_text(header.read_text() + '\n`ifdef SYNTHESIS\n`include "missing.svh"\n`endif\n')

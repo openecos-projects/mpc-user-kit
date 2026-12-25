@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from contextlib import redirect_stderr
 import io
+import json
 import shutil
 import sys
 import tempfile
@@ -48,7 +49,11 @@ def check_boundary_failures(work, command, logs, archive):
     # A truncated test can run out of events without reaching any assertion.
     no_watchdog = bench.replace('  initial begin #1000; $fatal(1, "test timed out"); end', '')
     partial = bench.replace('io_oe !== 0', 'io_oe[1:0] !== 0')
+    guarded = bench.replace("    if (io[1:0] !== 2'b10)", "`ifndef SYNTHESIS\n    if (io[1:0] !== 2'b10)")
+    guarded = guarded.replace("    if (io_oe !== 94", "`endif\n    if (io_oe !== 94")
     cases = [
+        ('synthesis-assertion', design.replace("io_in[2], heartbeat", "1'b0, heartbeat"),
+         guarded, 'loopback mismatch'),
         ('dut-finish', design.replace('  logic heartbeat;', '  initial #2 $finish;\n  logic heartbeat;'),
          bench, '$finish is not allowed in macro RTL'),
         ('early-finish', design, bench.replace('    test_io_out[2] = 1;', '    $finish;'),
@@ -64,7 +69,13 @@ def check_boundary_failures(work, command, logs, archive):
          .replace('repeat (3) @(posedge clock);', '#2; $finish;'),
          'boundary test did not exercise reset'),
     ]
+    config = work / 'macro.json'
+    original_config = config.read_text()
     for name, source, test, reason in cases:
+        manifest = json.loads(original_config)
+        if name == 'synthesis-assertion':
+            manifest['rtl']['defines'] = {'SYNTHESIS': 1}
+        config.write_text(json.dumps(manifest))
         rtl.write_text(source)
         tb.write_text(test)
         log = logs / f'{name}.log'
@@ -79,6 +90,7 @@ def check_boundary_failures(work, command, logs, archive):
             raise AssertionError(f'export accepted {name}')
         assert list(archive.parent.glob('*.tar')) == [archive]
         assert archive.read_bytes() == original
+    config.write_text(original_config)
     rtl.write_text(design)
     tb.write_text(bench)
 

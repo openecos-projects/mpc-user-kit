@@ -18,7 +18,7 @@ from .macro_contract import (ARTIFACT_FORMAT, INTERFACE, MacroError, cell_name, 
                             load_manifest, read_json, write_json)
 from .macro_package import archive, seal, verify
 from .svtools import (check_netlist, check_synthesis_view, check_test_dut, library_texts,
-                      normalize, normalized_tests, parse_group)
+                      normalize, normalized_tests, parse_group, test_group)
 
 
 def initialize(root: Path) -> None:
@@ -122,8 +122,7 @@ def export_rtl(root: Path, state: dict, prepared: Path) -> Path:
         source_paths = set(manifest["rtl"]["sources"])
         source_paths.update(path for test in manifest["tests"] for path in test["sources"])
         # Capture files actually read by the preprocessor, including headers next to sources.
-        groups = [manifest["rtl"]] + [{**manifest["rtl"], "sources": test["sources"]}
-                                     for test in manifest["tests"]]
+        groups = [manifest["rtl"]] + [test_group(manifest["rtl"], test) for test in manifest["tests"]]
         for group in groups:
             tree = parse_group(root, group)
             for buffer in tree.sourceManager.getAllBuffers():
