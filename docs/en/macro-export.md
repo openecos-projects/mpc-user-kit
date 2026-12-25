@@ -24,6 +24,8 @@ The exported `artifact.json.cell` equals `macro.json.top`. Keep the default `Mac
 
 Submit the complete tar archive with format 3, kind `rtl-export` and interface `mpc94-v1`. Modules, interfaces and packages keep their names. The `rtl_sha256` field identifies canonical RTL and `content_sha256` identifies the complete revision. For an interface mismatch, check the Kit version and the 94-bit RTL and testbench ports, then export again.
 
+The archive contains a single expanded RTL view. Export expands the design and headers with `SYNTHESIS=1` and requires a byte-for-byte match with the canonical RTL under test. If the views differ, export stops. To select the synthesis branch, add `"SYNTHESIS": 1` to `rtl.defines` in `macro.json` and rerun `make check` and `make export`. Tests share those defines, so keep the checks and assertions active. You can also move simulation-only logic to the testbench. The snapshot in `source/macro.json` records the selected defines. Backend flags cannot restore a branch removed during preprocessing.
+
 Declare external functional cell models in `dependencies`. They keep their library names; exports record normalized model checksums, and models are supplied separately. `rtl.f` lists only user design RTL; configure external libraries in the consuming tools.
 
 For cell models containing `specify` timing blocks, set `"functional": true` on the dependency to generate a functional simulation view with those blocks removed. Original files remain unchanged. This option defaults to false; verification here is functional, and model checksums depend on the selected view.

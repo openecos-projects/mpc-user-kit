@@ -283,6 +283,21 @@ def normalize(root: Path, group: dict, top: str,
     return result, sorted(own)
 
 
+def check_synthesis_view(root: Path, group: dict, expected: str) -> None:
+    """The single published RTL file must match the synthesis expansion."""
+    # Re-run the preprocessor so nested headers and indirect defines are
+    # checked too. The normalized text already consumed all directives.
+    defines = {**group.get("defines", {}), "SYNTHESIS": 1}
+    try:
+        synthesis = emit(parse_group(root, {**group, "defines": defines}), {})
+    except MacroError as exc:
+        raise MacroError(f"cannot expand RTL with SYNTHESIS=1: {exc}") from exc
+    if synthesis != expected:
+        raise MacroError("SYNTHESIS=1 changes the exported RTL. Set rtl.defines.SYNTHESIS "
+                         "to 1 in macro.json and retest the synthesis view, or move "
+                         "simulation-only logic into the testbench.")
+
+
 def check_test_dut(testbench: str, top: str, cell: str, sources: list[str]) -> None:
     """Check the resolved direct child, not a name in a comment or a nested scope."""
     compilation = compile_tree(parse_text(testbench), top, sources)

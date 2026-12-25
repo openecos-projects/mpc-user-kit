@@ -163,6 +163,28 @@ endmodule
         self.assertEqual(prepare(relocated)[0]['rtl_sha256'], state['rtl_sha256'])
 
 
+    def test_export_checks_synthesis_even_inside_included_headers(self):
+        header = self.user / "rtl/config.svh"
+        header.write_text("`ifdef SYNTHESIS\n`define VALUE 8'd12\n`else\n"
+                          "`define VALUE 8'd23\n`endif\n")
+        with self.assertRaisesRegex(MacroError, "rtl.defines.SYNTHESIS"):
+            export_rtl(self.user, *prepare(self.user))
+        self.assertFalse((self.user / "dist").exists())
+        manifest = read_json(self.user / "macro.json")
+        manifest["rtl"]["defines"] = {"SYNTHESIS": 1}
+        write_json(self.user / "macro.json", manifest)
+        package = export_rtl(self.user, *prepare(self.user))
+        rtl = (package.with_suffix("") / "rtl/design.sv").read_text()
+        self.assertIn("8'd12", rtl)
+        self.assertNotIn("8'd23", rtl)
+
+    def test_missing_synthesis_include_fails_before_publication(self):
+        header = self.user / "rtl/config.svh"
+        header.write_text(header.read_text() + '\n`ifdef SYNTHESIS\n`include "missing.svh"\n`endif\n')
+        with self.assertRaisesRegex(MacroError, "SYNTHESIS=1"):
+            export_rtl(self.user, *prepare(self.user))
+        self.assertFalse((self.user / "dist").exists())
+
     def test_export_rejects_edits_after_preparation_without_overwriting_release(self):
         state, output = prepare(self.user)
         released = export_rtl(self.user, state, output)
