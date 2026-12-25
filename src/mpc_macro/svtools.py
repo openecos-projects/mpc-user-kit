@@ -95,8 +95,20 @@ def compile_tree(tree, top: str, libraries: list[str] | None = None):
     return compilation
 
 
+def check_design_tasks(tree) -> None:
+    """Simulation termination belongs to the bench, even for an idle macro."""
+    def visit(token):
+        if (token.kind == parsing.TokenKind.SystemIdentifier
+                and token.valueText in {"$finish", "$finish_and_return", "$stop", "$exit"}):
+            raise MacroError(f"{token.valueText} is not allowed in macro RTL or netlists. "
+                             "Move simulation control to the testbench.")
+
+    tree.root.visit(visit)
+
+
 def interface(text: str, top: str, libraries: list[str] | None = None) -> dict:
     tree = parse_text(text)
+    check_design_tasks(tree)
     compilation = compile_tree(tree, top, libraries)
     instance = next((item for item in compilation.getRoot().topInstances if item.name == top), None)
     if instance is None:
@@ -277,6 +289,7 @@ def normalize(root: Path, group: dict, top: str,
     own = declarations(tree)
     if top not in own or own[top].kind != syntax.SyntaxKind.ModuleDeclaration:
         raise MacroError(f"macro top module not found: {top}")
+    check_design_tasks(tree)
     compile_tree(tree, top, libraries)
     result = emit(tree, {})
     interface(result, top, libraries)
@@ -310,6 +323,10 @@ def check_test_dut(testbench: str, top: str, cell: str, sources: list[str]) -> N
     actual = children[0].definition.name
     if actual != cell:
         raise MacroError(f"{top}.dut: expected {cell}, got {actual}")
+    if not any(item.name == "test_passed" and item.kind == ast.SymbolKind.Variable
+               and item.type.canonicalType.isScalar for item in instance.body):
+        raise MacroError(f"{top}: declare bit test_passed and set it to 1 after the last "
+                         "successful check, before $finish")
 
 
 def normalized_tests(root: Path, manifest: dict, definitions: list[str]) -> list[dict]:

@@ -34,6 +34,7 @@ endmodule
 ''')
     (root / 'tests/tb.sv').write_text(f'''module MacroTb;
   timeunit 1ns; timeprecision 1ps;
+  bit test_passed;
   logic clock;
   logic reset = 1;
   logic [93:0] test_io_oe = 94'hff00;
@@ -47,6 +48,7 @@ endmodule
     if ($test$plusargs("force-contention")) test_io_oe[0] = 1;
     reset = 0;
     #12; if (io_out[7:0] !== (8'h3c ^ 8'd{value}) || io_oe !== 94'hff) $fatal(1, "value");
+    test_passed = 1;
     $display("ISOLATED MACRO PASS"); $finish;
   end
 endmodule

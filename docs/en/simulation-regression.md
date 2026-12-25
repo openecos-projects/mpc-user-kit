@@ -26,7 +26,7 @@ Each test top must instantiate the macro directly as `dut`. The tools elaborate 
 
 `make trace` generates `build/waves/rtl-<test>.fst`; `make wave TEST=smoke` opens it in GTKWave. Tests do not need their own `$dumpfile`.
 
-Assert `dut.reset` in each boundary test. Call `$finish` explicitly after the last successful check and use `$fatal` on failure. If the event queue drains before `$finish`, the test fails. The process timeout still applies to simulations that keep running.
+Declare `bit test_passed;` in each test top and leave it at its initial zero. Assert `dut.reset` and run the checks. After the last successful check, execute `test_passed = 1;` followed by `$finish;`. Use `$fatal` on failure. An early exit, an exhausted event queue or a process timeout fails validation. Macro RTL and returned netlists must not call `$finish`, `$finish_and_return`, `$stop` or `$exit` because these tasks can end the entire chip simulation.
 
 The monitor rejects any overlap in `test_io_oe & dut.io_oe`. At startup and after changes to reset or output enables it allows 1 ps for zero-delay logic to settle. While reset is asserted, all 94 bits of `dut.io_oe` must be zero, even with a stopped clock. Each test must provide at least one sample with reset asserted. The same rules apply to RTL and returned netlists. Cover functionality and IO protocols in your tests. Two-state simulation does not establish four-state or electrical correctness.
 

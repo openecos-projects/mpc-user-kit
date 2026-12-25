@@ -2,7 +2,7 @@
 
 [English](../en/user-guide.md)
 
-一个 User Kit 对应一个 macro。修改 `rtl/MacroTop.sv`，直接接入自己的设计；需要接口转换时只在这个边界做一次适配。测试直接实例化原始顶层，实例名固定为 `dut`，外部驱动使能向量固定为 `test_io_oe[93:0]`。
+一个 User Kit 对应一个 macro。修改 `rtl/MacroTop.sv`，直接接入自己的设计；需要接口转换时只在这个边界做一次适配。测试直接实例化原始顶层，实例名固定为 `dut`，外部驱动使能向量固定为 `test_io_oe[93:0]`。测试顶层声明 `bit test_passed;`，在全部检查通过后、`$finish` 前置 1。
 
 `make init` 生成的 `macro.json` 只保留 UID、可选说明和 RTL 源文件清单：
 

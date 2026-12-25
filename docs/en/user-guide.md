@@ -2,7 +2,7 @@
 
 [中文说明](../cn/user-guide.md)
 
-One User Kit represents one macro. Edit `rtl/MacroTop.sv` and connect your design directly, adapting its interface at this boundary when necessary. Tests instantiate the original top directly as `dut` and provide the external-drive enable vector `test_io_oe[93:0]`.
+One User Kit represents one macro. Edit `rtl/MacroTop.sv` and connect your design directly, adapting its interface at this boundary when necessary. Tests instantiate the original top directly as `dut` and provide the external-drive enable vector `test_io_oe[93:0]`. Declare `bit test_passed;` in the test top and set it to 1 after the final check, before `$finish`.
 
 `make init` creates a minimal macro.json containing a UID, optional description, and ordered RTL source list:
 

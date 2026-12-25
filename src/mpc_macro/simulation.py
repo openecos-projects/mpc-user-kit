@@ -62,7 +62,7 @@ def simulate(root: Path, state: dict, prepared: Path, *, verilator: str, timeout
         build.mkdir(parents=True, exist_ok=True)
         hook = build / "hooks.sv"
         content = f'''module __mpc_contention_{state['uid']} (
-  input wire reset,
+  input wire reset, test_passed,
   input wire [{IO_WIDTH - 1}:0] external_oe, design_oe
 );
   timeunit 1ns; timeprecision 1ps;
@@ -78,12 +78,16 @@ def simulate(root: Path, state: dict, prepared: Path, *, verilator: str, timeout
     end
     @(reset or design_oe);
   end
-  final if (!reset_seen) $fatal(1, "boundary test did not exercise reset");
+  final begin
+    if (!reset_seen) $fatal(1, "boundary test did not exercise reset");
+    else if (test_passed !== 1'b1) $fatal(1, "boundary test ended before test_passed");
+  end
   always_comb if (|(external_oe & design_oe))
     $fatal(1, "macro IO contention: external and design output enables overlap");
 endmodule
 bind {test['top']} __mpc_contention_{state['uid']} monitor (
-  .reset(dut.reset), .external_oe(test_io_oe), .design_oe(dut.io_oe)
+  .reset(dut.reset), .test_passed(test_passed),
+  .external_oe(test_io_oe), .design_oe(dut.io_oe)
 );
 '''
         if trace:

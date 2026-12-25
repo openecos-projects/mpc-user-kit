@@ -49,6 +49,10 @@ def check_boundary_failures(work, command, logs, archive):
     no_watchdog = bench.replace('  initial begin #1000; $fatal(1, "test timed out"); end', '')
     partial = bench.replace('io_oe !== 0', 'io_oe[1:0] !== 0')
     cases = [
+        ('dut-finish', design.replace('  logic heartbeat;', '  initial #2 $finish;\n  logic heartbeat;'),
+         bench, '$finish is not allowed in macro RTL'),
+        ('early-finish', design, bench.replace('    test_io_out[2] = 1;', '    $finish;'),
+         'boundary test ended before test_passed'),
         ('no-clock', design, no_watchdog.replace('always #10 clock = ~clock;', ''),
          'ended without $finish'),
         ('stopped-clock', design, no_watchdog.replace('always #10 clock = ~clock;',

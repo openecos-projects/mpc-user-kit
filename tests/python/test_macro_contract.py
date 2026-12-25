@@ -58,13 +58,32 @@ class MacroContractTest(unittest.TestCase):
                     simulate(self.user, state, prepared, view=view, verilator='verilator', timeout=30)
                 run.assert_not_called()
 
+    def test_simulation_termination_is_reserved_for_the_bench(self):
+        rtl = self.user / 'rtl/design.sv'
+        original = rtl.read_text()
+        for task in ('$finish', '$finish(1)', '$stop', '$exit', '$finish_and_return(0)'):
+            with self.subTest(task=task):
+                rtl.write_text('`define QUIT ' + task + '\n' + original.replace(
+                    'module MacroTop', 'module Unused; initial `QUIT; endmodule\nmodule MacroTop'))
+                with self.assertRaisesRegex(MacroError, 'not allowed in macro RTL'):
+                    prepare(self.user)
+        rtl.write_text(original + '// $finish\nmodule Note; initial $display("$stop"); endmodule\n')
+        prepare(self.user)
+        gate_netlist(self.user, 'a' * 32, 23)
+        path = self.user / 'backend/design.v'
+        path.write_text(path.read_text().replace('endmodule', 'initial #2 $finish; endmodule'))
+        with self.assertRaisesRegex(MacroError, 'not allowed in macro RTL'):
+            netlist(self.user, *prepare(self.user))
+
     def test_only_a_direct_dut_qualifies(self):
         sources = ['module Chip; endmodule']
         for body in ('Chip other(); // Chip dut()\n', 'if (1) begin : nested Chip dut(); end',
                      'Chip dut[1:0]();', 'logic dut;'):
             with self.subTest(body=body), self.assertRaisesRegex(MacroError, 'direct instance Chip dut'):
                 check_test_dut(f'module TB; {body} endmodule', 'TB', 'Chip', sources)
-        check_test_dut('module TB; Chip dut(); endmodule', 'TB', 'Chip', sources)
+        with self.assertRaisesRegex(MacroError, 'declare bit test_passed'):
+            check_test_dut('module TB; Chip dut(); endmodule', 'TB', 'Chip', sources)
+        check_test_dut('module TB; bit test_passed; Chip dut(); endmodule', 'TB', 'Chip', sources)
 
     def test_ics55_forwarding_is_process_specific(self):
         model = self.user / 'ff.v'

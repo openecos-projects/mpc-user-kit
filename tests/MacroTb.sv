@@ -1,5 +1,6 @@
 module MacroTb;
   timeunit 1ns; timeprecision 1ps;
+  bit test_passed;
   logic clock;
   logic reset = 1;
   // The packed tri-state bus feeds input 2 to output 1. Per-pin lint
@@ -46,6 +47,7 @@ module MacroTb;
     @(negedge clock);
     if (io[1:0] !== 2'b01 || io_oe !== 94'b11)
       $fatal(1, "restart after reset failed");
+    test_passed = 1;
     $display("MACRO SMOKE PASS");
     $finish;
   end
