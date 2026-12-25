@@ -18,7 +18,7 @@ make trace
 make export
 ```
 
-User designs have 73 bidirectional IO bits and one `clock`. The SoC selects a slot and its [operating clock](docs/en/macro-interface.md) using dedicated pins or the management UART.
+User designs have 94 bidirectional IO bits and one `clock`. The SoC selects a slot and its [operating clock](docs/en/macro-interface.md) using dedicated pins or the management UART.
 
 `make init` takes no name argument. Optionally fill in `macro.json.describe`; it defaults to an empty string and may be omitted. `macro.json.top` selects the source top, defaulting to `MacroTop`. The exported top is recorded in `artifact.json.cell` and does not depend on the description.
 

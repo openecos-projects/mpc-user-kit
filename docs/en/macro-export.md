@@ -22,7 +22,7 @@ Outputs are `dist/<uid>-<first16-content-digest>/` and a matching `.tar`. Use th
 
 The exported `artifact.json.cell` equals `macro.json.top`. Keep the default `MacroTop`. The integration team tracks independent projects by UID and coordinates naming. Editing the optional `describe` changes the archive digest while leaving the top name and RTL fingerprint intact.
 
-Submit the complete tar archive with format 3, kind `rtl-export` and interface `mpc73-v1`. Modules, interfaces and packages keep their names. The `rtl_sha256` field identifies canonical RTL and `content_sha256` identifies the complete revision. For an interface mismatch, check the Kit version and the 73-bit RTL and testbench ports, then export again.
+Submit the complete tar archive with format 3, kind `rtl-export` and interface `mpc94-v1`. Modules, interfaces and packages keep their names. The `rtl_sha256` field identifies canonical RTL and `content_sha256` identifies the complete revision. For an interface mismatch, check the Kit version and the 94-bit RTL and testbench ports, then export again.
 
 Declare external functional cell models in `dependencies`. They keep their library names; exports record normalized model checksums, and models are supplied separately. `rtl.f` lists only user design RTL; configure external libraries in the consuming tools.
 

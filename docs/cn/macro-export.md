@@ -22,7 +22,7 @@ make export TIMEOUT=600
 
 `artifact.json.cell` 与 `macro.json.top` 相同。保留默认的 `MacroTop`，集成方按 UID 区分独立项目并统一处理命名。可选的 `describe` 只保存项目说明。修改说明会改变完整导出包的内容摘要，顶层名和 RTL 指纹保持不变。
 
-提交完整 tar 包，使用格式 3、类型 `rtl-export`、接口 `mpc73-v1`。module、interface、package 均保留原名。`rtl_sha256` 标识规范 RTL，`content_sha256` 标识完整导出版本。接口不匹配时请核对 Kit 版本，检查 RTL 和测试台的 73 位端口后重新导出。
+提交完整 tar 包，使用格式 3、类型 `rtl-export`、接口 `mpc94-v1`。module、interface、package 均保留原名。`rtl_sha256` 标识规范 RTL，`content_sha256` 标识完整导出版本。接口不匹配时请核对 Kit 版本，检查 RTL 和测试台的 94 位端口后重新导出。
 
 外部单元功能模型通过 `dependencies` 声明，保留库原名；导出记录规范化模型摘要，模型单独提供。`rtl.f` 只列出用户设计 RTL，所需外部库由使用方配置。
 

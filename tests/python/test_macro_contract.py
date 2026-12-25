@@ -31,14 +31,14 @@ class MacroContractTest(unittest.TestCase):
         package = self.root / "export"
         meta = unpack(export_rtl(self.user, *prepare(self.user)), package)
         meta.pop("content_sha256")
-        for key, value, message in (("interface", "mpc66-v1", "mpc66-v1.*expected 'mpc73-v1'.*73-bit"),
+        for key, value, message in (("interface", "mpc73-v1", "mpc73-v1.*expected 'mpc94-v1'.*94-bit"),
                                     ("format", 99, "format 99, expected 2 or 3")):
             seal(package, {**meta, key: value})
             with self.assertRaisesRegex(MacroError, message):
                 verify(package)
         path = self.user / "macro.json"
-        write_json(path, {**read_json(path), "interface": "mpc66-v1"})
-        with self.assertRaisesRegex(MacroError, "macro.json interface 'mpc66-v1'.*mpc73-v1"):
+        write_json(path, {**read_json(path), "interface": "mpc73-v1"})
+        with self.assertRaisesRegex(MacroError, "macro.json interface 'mpc73-v1'.*mpc94-v1"):
             load_manifest(self.user)
 
     def test_dut_must_be_the_declared_top_for_both_views(self):
@@ -281,8 +281,8 @@ endmodule
     def test_interface_rejects_width_order_and_extra_power_pins(self):
         source = self.user / 'rtl/design.sv'
         original = source.read_text()
-        for old, new in (('[72:0] io_in', '[65:0] io_in'),
-                         ('[72:0] io_in', '[0:72] io_in'),
+        for old, new in (('[93:0] io_in', '[72:0] io_in'),
+                         ('[93:0] io_in', '[0:93] io_in'),
                          ('input wire clock, reset', 'input wire [0:0] clock, input wire reset'),
                          ('input wire clock, reset', 'input wire [2:2] clock, input wire reset'),
                          ('input wire clock, reset', 'input wire VDD, clock, reset')):
@@ -292,16 +292,16 @@ endmodule
 
 
     def test_boundary_rejects_overridable_value_and_type_parameters(self):
-        ports = ('input wire clock, reset, input wire [72:0] io_in, '
-                 'output wire [72:0] io_out, io_oe')
+        ports = ('input wire clock, reset, input wire [93:0] io_in, '
+                 'output wire [93:0] io_out, io_oe')
         for header, body in (('#(parameter MODE=1)', ''), ('', 'parameter MODE=1;'),
                              ('#(parameter type T=logic)', ''), ('', 'parameter type T=logic;')):
             with self.subTest(header=header, body=body):
                 text = f'module MacroTop {header} ({ports}); {body} endmodule'
                 with self.assertRaisesRegex(MacroError, 'boundary parameters'):
                     interface(text, 'MacroTop')
-        for header, body in (('#(localparam WIDTH=73)', ''),
-                             ('', 'localparam WIDTH=73; localparam type T=logic;')):
+        for header, body in (('#(localparam WIDTH=94)', ''),
+                             ('', 'localparam WIDTH=94; localparam type T=logic;')):
             interface(f'module MacroTop {header} ({ports}); {body} endmodule', 'MacroTop')
 
 
@@ -383,10 +383,10 @@ endmodule
         module fifo(channel.producer bus, input wire [7:0] a);
           assign bus.data = a;
         endmodule
-        module MacroTop(input wire clock, reset, input wire [72:0] io_in,
-          output wire [72:0] io_out, io_oe);
+        module MacroTop(input wire clock, reset, input wire [93:0] io_in,
+          output wire [93:0] io_out, io_oe);
           channel bus(); fifo u_fifo(.bus(bus), .a(io_in[7:0]));
-          assign io_out = {65'b0, bus.data}; assign io_oe = 73'hff;
+          assign io_out = {86'b0, bus.data}; assign io_oe = 94'hff;
         endmodule
         ''')
         state, output = prepare(self.user)

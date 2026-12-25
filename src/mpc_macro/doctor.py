@@ -40,10 +40,10 @@ endmodule
             raise MacroError("FST probe failed. Check the C++ compiler, make, zlib and lz4 "
                              f"development headers and library paths. {exc}") from exc
         # Exercise a legal cross-pin path without depending on the user's RTL.
-        probe.write_text("""module Probe(input wire clock, reset, input wire [72:0] io_in,
-              output wire [72:0] io_out, io_oe);
-  assign io_out = {71'b0, io_in[2], clock};
-  assign io_oe = reset ? 73'b0 : 73'b11;
+        probe.write_text("""module Probe(input wire clock, reset, input wire [93:0] io_in,
+              output wire [93:0] io_out, io_oe);
+  assign io_out = {92'b0, io_in[2], clock};
+  assign io_oe = reset ? 94'b0 : 94'b11;
 endmodule
 """)
         try:

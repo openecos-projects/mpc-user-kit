@@ -19,8 +19,8 @@ def check_feedback(work, command, logs, archive):
     original = archive.read_bytes()
     for target, bit, bad in [
         ('check', 1, good.replace('io_in[2]', 'io_in[3] ? ~io_in[1] : io_in[2]')),
-        ('export', 72, good.replace("71'b0", "~io_in[72], 70'b0")
-                          .replace("73'b11", "{1'b1, 72'b11}")),
+        ('export', 93, good.replace("92'b0", "~io_in[93], 91'b0")
+                          .replace("94'b11", "{1'b1, 93'b11}")),
         ('lint', 1, good.replace('io_in[2], heartbeat', '~io_in[0], io_in[1]')),
     ]:
         source.write_text(bad)
@@ -62,7 +62,7 @@ def main():
         archive = next((work / 'dist').glob('*.tar'))
         manifest = unpack(archive, work / 'relocated')
         assert manifest['cell'] == 'MacroTop' and set(manifest['views']) == {'rtl'}
-        assert manifest["interface"] == "mpc73-v1"
+        assert manifest["interface"] == "mpc94-v1"
         assert "clock" not in manifest
         check_feedback(work, command, logs, archive)
         run([*command, 'clean'], work, logs / 'clean.log', 30)
