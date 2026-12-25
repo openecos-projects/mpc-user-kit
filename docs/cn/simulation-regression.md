@@ -4,6 +4,8 @@
 
 `make check` 重新准备 RTL、检查接口、运行 Verilator lint，并运行所有边界测试。`make check TEST=smoke` 选择指定测试。每个测试独立编译和运行。
 
+`make lint`、`make check`、`make trace` 和 `make export` 会逐位模拟引脚回读，检查输入到输出数据或使能的组合反馈。允许输入位 2 驱动输出位 1 等单向路径。若输出又组合依赖同一引脚，或多根引脚构成组合环，应断开反馈或插入寄存器。`make netlist-check` 对网表执行相同检查。查看 `build/io-lint.log` 中的 `MacroIoLint.io_in[n]` 定位引脚。
+
 每项测试都要在测试顶层直接实例化一个名为 `dut` 的宏。工具展开实际参与仿真的设计，检查 `dut` 指向 `macro.json` 的 `top`（默认 `MacroTop`）。修改顶层时要同时修改测试台。导出和框架接入会重新检查，RTL 与网表各自使用相同的约定。
 
 `make trace` 自动生成 `build/waves/rtl-<test>.fst`；`make wave TEST=smoke` 使用 GTKWave 打开。测试无需自己写 `$dumpfile`。

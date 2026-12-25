@@ -38,7 +38,13 @@ def run(command: list[str], root: Path, log: Path, timeout: int) -> None:
 def verilator_flags() -> list[str]:
     return ["--timing", "--timescale", "1ns/1ps", "--assert", "--Wall",
             "-Wno-UNUSEDSIGNAL", "-Wno-UNUSEDPARAM", "-Wno-DECLFILENAME",
-            "-Wno-BLKSEQ", "-Wno-UNOPTFLAT"]
+            "-Wno-BLKSEQ"]
+
+
+def io_lint_args(cell: str) -> list[str]:
+    """Close the pad loop one bit at a time for RTL or a returned netlist."""
+    return ["--top-module", "MacroIoLint", f"-DMPC_LINT_DUT={cell}",
+            str(Path(__file__).with_name("MacroIoLint.sv"))]
 
 
 def simulate(root: Path, state: dict, prepared: Path, *, verilator: str, timeout: int,
@@ -74,7 +80,10 @@ endmodule
 bind {test['top']} __mpc_trace_{state['uid']} trace_hook();
 '''
         hook.write_text(content, encoding="utf-8")
-        command = [verilator, "--binary", *verilator_flags(), "--top-module", test["top"],
+        # A packed tri-state bench can look cyclic even for a feed-forward
+        # pin connection. The separate pin lint runs without this waiver.
+        command = [verilator, "--binary", *verilator_flags(), "-Wno-UNOPTFLAT",
+                   "--top-module", test["top"],
                    "--Mdir", str(build / "obj"), *sources,
                    str(testbench), str(hook)]
         if trace:

@@ -11,7 +11,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from .simulation import run, simulate, verilator_flags
+from .simulation import io_lint_args, run, simulate, verilator_flags
 from .clean import workspace_lock
 from .macro_contract import (ARTIFACT_FORMAT, INTERFACE, MacroError, cell_name, child, digest,
                             load_manifest, read_json, write_json)
@@ -52,10 +52,20 @@ def prepare(root: Path) -> tuple[dict, Path]:
     return state, output
 
 
-def lint(root: Path, state: dict, prepared: Path, verilator: str, timeout: int) -> None:
-    run([verilator, "--lint-only", *verilator_flags(), "--top-module", state["cell"],
-         str(prepared / "design.sv"), *[dep["local_source"] for dep in state["dependencies"]]],
-        root, root / "build/lint.log", timeout)
+def lint(root: Path, state: dict, prepared: Path, verilator: str, timeout: int,
+         *, view: str = "rtl") -> None:
+    source = "design.sv" if view == "rtl" else "netlist.sv"
+    inputs = [str(prepared / source), *[dep["local_source"] for dep in state["dependencies"]]]
+    common = [verilator, "--lint-only", *verilator_flags()]
+    run([*common, "--top-module", state["cell"], *inputs], root, root / "build/lint.log", timeout)
+    log = root / "build/io-lint.log"
+    try:
+        run([*common, *io_lint_args(state["cell"]), *inputs], root, log, timeout)
+    except MacroError as exc:
+        if "UNOPTFLAT" in log.read_text(errors="replace"):
+            raise MacroError(f"check combinational pad feedback in {log}. "
+                             "Run make doctor to verify per-pin lint support (CI uses Verilator 5.050).") from exc
+        raise
 
 
 def netlist(root: Path, state: dict, prepared: Path) -> None:
@@ -174,6 +184,7 @@ def execute(root: Path, args) -> None:
         view = "netlist" if args.command == "netlist-check" else "rtl"
         if view == "netlist":
             netlist(root, state, output)
+            lint(root, state, output, args.verilator, args.timeout, view=view)
         simulate(root, state, output, verilator=args.verilator, timeout=args.timeout,
                  selected=getattr(args, "test", None), trace=args.command == "trace", view=view)
     if args.command == "export":
