@@ -13,4 +13,4 @@ dependencies = ["pyslang==12.2.0"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-mpc_macro = ["MacroIoLint.sv"]
+mpc_macro = ["MacroIoLint.sv", "boundary_main.cpp"]

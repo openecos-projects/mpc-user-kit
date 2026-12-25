@@ -26,7 +26,9 @@ verilator --binary --timing --assert --top-module MacroTb rtl/MacroTop.sv tests/
 
 `make trace` 自动生成 `build/waves/rtl-<test>.fst`；`make wave TEST=smoke` 使用 GTKWave 打开。测试无需自己写 `$dumpfile`。
 
-工具自动检查 `test_io_oe & dut.io_oe`，重叠即失败。测试应覆盖复位、功能与 IO 协议；双态仿真通过不代表四态或电气验证完成。
+每个边界测试都要让 `dut.reset` 有效，并在最后一项检查通过后显式调用 `$finish`。失败用 `$fatal`。如果时钟停止、事件耗尽而没有执行到 `$finish`，测试失败。持续运行却无法完成的测试仍受进程超时限制。
+
+公共监控器检查 `test_io_oe & dut.io_oe`，重叠即失败。仿真开始以及复位或输出使能变化后，监控器等待 1 ps 让零延时逻辑稳定。复位有效时，全部 94 位 `dut.io_oe` 必须为零，即使时钟已停。测试结束前必须至少采样到一次有效复位。RTL 和返回网表使用相同规则。用户仍需检查功能与 IO 协议，双态仿真不覆盖四态或电气验证。
 
 完成 RTL 验证后执行 `make export`，提交导出 RTL 给团队后端工具。
 

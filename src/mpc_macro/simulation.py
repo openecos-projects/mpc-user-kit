@@ -62,13 +62,28 @@ def simulate(root: Path, state: dict, prepared: Path, *, verilator: str, timeout
         build.mkdir(parents=True, exist_ok=True)
         hook = build / "hooks.sv"
         content = f'''module __mpc_contention_{state['uid']} (
+  input wire reset,
   input wire [{IO_WIDTH - 1}:0] external_oe, design_oe
 );
+  timeunit 1ns; timeprecision 1ps;
+  // Sample after zero-delay combinational and nonblocking updates, even
+  // while the DUT clock is stopped. Also sample a reset held from time zero.
+  bit reset_seen;
+  initial forever begin
+    #1ps;
+    if (reset) begin
+      reset_seen = 1;
+      if (design_oe !== '0)
+        $fatal(1, "macro IO enabled during reset (io_oe=%h)", design_oe);
+    end
+    @(reset or design_oe);
+  end
+  final if (!reset_seen) $fatal(1, "boundary test did not exercise reset");
   always_comb if (|(external_oe & design_oe))
     $fatal(1, "macro IO contention: external and design output enables overlap");
 endmodule
 bind {test['top']} __mpc_contention_{state['uid']} monitor (
-  .external_oe(test_io_oe), .design_oe(dut.io_oe)
+  .reset(dut.reset), .external_oe(test_io_oe), .design_oe(dut.io_oe)
 );
 '''
         if trace:
@@ -82,12 +97,15 @@ bind {test['top']} __mpc_trace_{state['uid']} trace_hook();
         hook.write_text(content, encoding="utf-8")
         # A packed tri-state bench can look cyclic even for a feed-forward
         # pin connection. The separate pin lint runs without this waiver.
-        command = [verilator, "--binary", *verilator_flags(), "-Wno-UNOPTFLAT",
+        binary = "V" + test["top"]
+        command = [verilator, "--cc", "--exe", "--build", *verilator_flags(), "-Wno-UNOPTFLAT",
+                   "--prefix", "VMpcBoundary", "-o", binary,
+                   str(Path(__file__).with_name("boundary_main.cpp")),
                    "--top-module", test["top"],
                    "--Mdir", str(build / "obj"), *sources,
                    str(testbench), str(hook)]
         if trace:
             command.append("--trace-fst")
         run(command, root, build / "compile.log", timeout)
-        run([str(build / "obj" / ("V" + test["top"]))], root, build / "run.log", timeout)
+        run([str(build / "obj" / binary)], root, build / "run.log", timeout)
         print(f"MACRO {view.upper()} TEST PASS: {test['name']}")

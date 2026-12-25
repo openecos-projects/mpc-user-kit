@@ -40,6 +40,45 @@ def check_feedback(work, command, logs, archive):
     source.write_text(good)
 
 
+def check_boundary_failures(work, command, logs, archive):
+    rtl = work / 'rtl/MacroTop.sv'
+    tb = work / 'tests/MacroTb.sv'
+    design, bench = rtl.read_text(), tb.read_text()
+    original = archive.read_bytes()
+    # A truncated test can run out of events without reaching any assertion.
+    no_watchdog = bench.replace('  initial begin #1000; $fatal(1, "test timed out"); end', '')
+    partial = bench.replace('io_oe !== 0', 'io_oe[1:0] !== 0')
+    cases = [
+        ('no-clock', design, no_watchdog.replace('always #10 clock = ~clock;', ''),
+         'ended without $finish'),
+        ('stopped-clock', design, no_watchdog.replace('always #10 clock = ~clock;',
+                                                       'initial #10 clock = 1;'),
+         'ended without $finish'),
+        ('reset-output', design.replace("94'b0 : 94'b11", "(94'b1 << 93) : 94'b11"),
+         partial, 'macro IO enabled during reset'),
+        ('no-reset', design, bench.replace('logic reset = 1;', 'logic reset = 0;')
+         .replace('repeat (3) @(posedge clock);', '#2; $finish;'),
+         'boundary test did not exercise reset'),
+    ]
+    for name, source, test, reason in cases:
+        rtl.write_text(source)
+        tb.write_text(test)
+        log = logs / f'{name}.log'
+        try:
+            with redirect_stderr(io.StringIO()):
+                run([*command, 'export'], work, log, 180)
+        except MacroError:
+            if reason not in log.read_text():
+                print(log.read_text()[-4000:], file=sys.stderr)
+                raise
+        else:
+            raise AssertionError(f'export accepted {name}')
+        assert list(archive.parent.glob('*.tar')) == [archive]
+        assert archive.read_bytes() == original
+    rtl.write_text(design)
+    tb.write_text(bench)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--verilator', default='verilator')
@@ -65,6 +104,7 @@ def main():
         assert manifest["interface"] == "mpc94-v1"
         assert "clock" not in manifest
         check_feedback(work, command, logs, archive)
+        check_boundary_failures(work, command, logs, archive)
         run([*command, 'clean'], work, logs / 'clean.log', 30)
         assert not (work / 'build').exists()
         assert archive.is_file() and (work / 'macro.json').is_file()
