@@ -95,11 +95,15 @@ def compile_tree(tree, top: str, libraries: list[str] | None = None):
     return compilation
 
 
-def check_design_tasks(tree) -> None:
-    """Simulation termination belongs to the bench, even for an idle macro."""
+def check_source_tasks(tree, *, testbench: bool = False) -> None:
+    """Inspect expanded tokens, including tasks in otherwise unused modules."""
     def visit(token):
-        if (token.kind == parsing.TokenKind.SystemIdentifier
-                and token.valueText in {"$finish", "$finish_and_return", "$stop", "$exit"}):
+        if token.kind != parsing.TokenKind.SystemIdentifier:
+            return
+        if token.valueText in {"$readmemh", "$readmemb"}:
+            raise MacroError(f"{token.valueText} requires external memory data that is not packaged. "
+                             "Use self-contained SystemVerilog constants instead.")
+        if (not testbench and token.valueText in {"$finish", "$finish_and_return", "$stop", "$exit"}):
             raise MacroError(f"{token.valueText} is not allowed in macro RTL or netlists. "
                              "Move simulation control to the testbench.")
 
@@ -108,7 +112,7 @@ def check_design_tasks(tree) -> None:
 
 def interface(text: str, top: str, libraries: list[str] | None = None) -> dict:
     tree = parse_text(text)
-    check_design_tasks(tree)
+    check_source_tasks(tree)
     compilation = compile_tree(tree, top, libraries)
     instance = next((item for item in compilation.getRoot().topInstances if item.name == top), None)
     if instance is None:
@@ -289,7 +293,7 @@ def normalize(root: Path, group: dict, top: str,
     own = declarations(tree)
     if top not in own or own[top].kind != syntax.SyntaxKind.ModuleDeclaration:
         raise MacroError(f"macro top module not found: {top}")
-    check_design_tasks(tree)
+    check_source_tasks(tree)
     compile_tree(tree, top, libraries)
     result = emit(tree, {})
     interface(result, top, libraries)
@@ -314,7 +318,9 @@ def check_synthesis_view(root: Path, group: dict, expected: str, *, view: str = 
 
 def check_test_dut(testbench: str, top: str, cell: str, sources: list[str]) -> None:
     """Check the resolved direct child, not a name in a comment or a nested scope."""
-    compilation = compile_tree(parse_text(testbench), top, sources)
+    tree = parse_text(testbench)
+    check_source_tasks(tree, testbench=True)
+    compilation = compile_tree(tree, top, sources)
     instance = next((item for item in compilation.getRoot().topInstances if item.name == top), None)
     if instance is None:
         raise MacroError(f"test top not found: {top}")
@@ -340,6 +346,7 @@ def normalized_tests(root: Path, manifest: dict, definitions: list[str]) -> list
     result = []
     for test in manifest["tests"]:
         tree = parse_group(root, test_group(manifest["rtl"], test))
+        check_source_tasks(tree, testbench=True)
         own = declarations(tree)
         if set(own) & set(definitions):
             raise MacroError("testbench must not redefine design modules or packages")

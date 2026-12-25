@@ -34,4 +34,6 @@ make export
 
 测试需使用自包含的 SystemVerilog 源文件。当前不支持外部工作目录、未声明的数据文件、DPI、动态加载库或其他语言源。
 
+提交的 RTL、测试台和返回网表均不允许使用 `$readmemh` 或 `$readmemb`。裸仿真能读取的本地文件不会随包交付。请用 SystemVerilog 常量或 `case` 表达 ROM 内容。
+
 修改设计后重新测试并导出，保留 UID；导出内容摘要会随版本变化。

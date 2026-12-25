@@ -34,4 +34,6 @@ The current tools do not support bind/config/defparam, nested design declaration
 
 Tests must use self-contained SystemVerilog sources. External working directories, undeclared data files, DPI, dynamic libraries, and other-language sources are currently unsupported.
 
+Submitted RTL, testbenches and returned netlists must not use `$readmemh` or `$readmemb`. Local files available to bare simulation are absent from the package. Express ROM contents with SystemVerilog constants or a `case` statement.
+
 After changing the design, rerun tests and export. Retain the UID; the export digest changes with its contents.

@@ -75,6 +75,27 @@ class MacroContractTest(unittest.TestCase):
         with self.assertRaisesRegex(MacroError, 'not allowed in macro RTL'):
             netlist(self.user, *prepare(self.user))
 
+    def test_memory_initializers_require_packaged_data(self):
+        gate_netlist(self.user, 'a' * 32, 23)
+        for name in ('rtl/design.sv', 'tests/tb.sv', 'backend/design.v'):
+            path = self.user / name
+            original = path.read_text()
+            for task in ('$readmemh', '$readmemb'):
+                with self.subTest(source=name, task=task):
+                    path.write_text('`define LOAD ' + task + '\n' + original.replace(
+                        'endmodule', 'reg [7:0] mem [0:1]; initial `LOAD("table.hex", mem); endmodule'))
+                    with self.assertRaisesRegex(MacroError, 'external memory data'):
+                        netlist(self.user, *prepare(self.user))
+            path.write_text(original + '// $readmemh\nmodule Note; initial $display("$readmemb"); endmodule\n')
+            if name != 'backend/design.v':
+                prepare(self.user)
+            path.write_text(original)
+
+    def test_recheck_normalized_bench_for_memory_dependencies(self):
+        with self.assertRaisesRegex(MacroError, 'external memory data'):
+            check_test_dut('module TB; bit test_passed; Chip dut(); reg mem [0:1]; '
+                           'initial $readmemb("data", mem); endmodule', 'TB', 'Chip', ['module Chip; endmodule'])
+
     def test_only_a_direct_dut_qualifies(self):
         sources = ['module Chip; endmodule']
         for body in ('Chip other(); // Chip dut()\n', 'if (1) begin : nested Chip dut(); end',
