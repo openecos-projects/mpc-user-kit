@@ -18,6 +18,9 @@ def check_feedback(work, command, logs, archive):
     source = work / 'rtl/MacroTop.sv'
     good = source.read_text()
     original = archive.read_bytes()
+    source.write_text(good.replace("107'b0, io_in[2], heartbeat", "101'b0, io_in[2] ? 8'hf0 : 8'h0b")
+                          .replace("109'b11", "109'hfb"))
+    run([*command, 'lint'], work, logs / 'one-way-mux.log', 90)
     for target, bit, bad in [
         ('check', 1, good.replace('io_in[2]', 'io_in[3] ? ~io_in[1] : io_in[2]')),
         ('export', 108, good.replace("107'b0", "~io_in[108], 106'b0")

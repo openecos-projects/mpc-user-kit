@@ -22,6 +22,8 @@ verilator --binary --timing --assert --top-module MacroTb rtl/MacroTop.sv tests/
 
 `make lint`、`make check`、`make trace` 和 `make export` 会逐位模拟引脚回读，检查输入到输出数据或使能的组合反馈。允许输入位 2 驱动输出位 1 等单向路径。若输出又组合依赖同一引脚，或多根引脚构成组合环，应断开反馈或插入寄存器。`make netlist-check` 对网表执行相同检查。查看 `build/io-lint.log` 中的 `MacroIoLint.io_in[n]` 定位引脚。
 
+工具根据展开后的设计识别可能读回的输入位。动态下标、整条总线传递和无法确定的位选会保守地检查所有引脚。
+
 每项测试都要在测试顶层直接实例化一个名为 `dut` 的宏。工具展开实际参与仿真的设计，检查 `dut` 指向 `macro.json` 的 `top`（默认 `MacroTop`）。修改顶层时要同时修改测试台。导出和框架接入会重新检查，RTL 与网表各自使用相同的约定。
 
 `make trace` 自动生成 `build/waves/rtl-<test>.fst`；`make wave TEST=smoke` 使用 GTKWave 打开。测试无需自己写 `$dumpfile`。

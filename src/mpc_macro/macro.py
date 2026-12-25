@@ -62,7 +62,7 @@ def lint(root: Path, state: dict, prepared: Path, verilator: str, timeout: int,
     run([*common, "--top-module", state["cell"], *inputs], root, root / "build/lint.log", timeout)
     log = root / "build/io-lint.log"
     try:
-        run([*common, *io_lint_args(state["cell"]), *inputs], root, log, timeout)
+        run([*common, *io_lint_args(state["cell"], inputs[0], inputs[1:]), *inputs], root, log, timeout)
     except MacroError as exc:
         if "UNOPTFLAT" in log.read_text(errors="replace"):
             raise MacroError(f"check combinational pad feedback in {log}. "

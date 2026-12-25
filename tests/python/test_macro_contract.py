@@ -13,7 +13,7 @@ from mpc_macro.macro import initialize, prepare, export_rtl, netlist
 from mpc_macro.macro_contract import MacroError, cell_name, load_manifest, object_digest, read_json, write_json
 from mpc_macro.macro_package import archive, unpack, verify
 from mpc_macro.simulation import simulate
-from mpc_macro.svtools import check_test_dut, interface, library_texts, parse_group, parse_text, compile_tree, emit
+from mpc_macro.svtools import check_test_dut, interface, io_read_mask, library_texts, parse_group, parse_text, compile_tree, emit
 
 
 class MacroContractTest(unittest.TestCase):
@@ -95,6 +95,27 @@ class MacroContractTest(unittest.TestCase):
         with self.assertRaisesRegex(MacroError, 'external memory data'):
             check_test_dut('module TB; bit test_passed; Chip dut(); reg mem [0:1]; '
                            'initial $readmemb("data", mem); endmodule', 'TB', 'Chip', ['module Chip; endmodule'])
+
+    def test_pad_feedback_tracks_elaborated_input_selects(self):
+        full = (1 << 109) - 1
+        header = ('module Sink(input wire [108:0] a); endmodule '
+                  'module Chip(input wire [108:0] io_in, input wire [6:0] idx); '
+                  'localparam integer BIT = 2; wire q = io_in[BIT]; ')
+        for body, expected in [
+            ('wire y = io_in[108];', 4 | (1 << 108)),
+            ('wire [7:0] y = io_in[15:8];', 0xff04),
+            ('logic y; always_comb y = io_in[3];', 12),
+            ('function logic f(); return io_in[4]; endfunction wire y = f();', 20),
+            ('for (genvar i=0; i<2; ++i) begin : g wire y = io_in[i]; end', 7),
+            ('Sink sink(.a(io_in[6]));', 68),
+            ('Sink sink(.a(io_in));', full),
+            ('wire y = io_in[idx];', full),
+            ('wire y = io_in[io_in[6:0]];', full),
+            ("wire y = io_in['x];", full),
+            ('wire [3:0] y = io_in[idx +: 4];', full),
+        ]:
+            with self.subTest(body=body):
+                self.assertEqual(io_read_mask(header + body + ' endmodule', 'Chip'), expected)
 
     def test_only_a_direct_dut_qualifies(self):
         sources = ['module Chip; endmodule']

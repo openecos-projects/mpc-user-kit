@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from .macro_contract import MacroError, PORTS, child
+from .macro_contract import IO_WIDTH, MacroError, PORTS, child
 
 try:
     import pyslang as slang
@@ -136,6 +136,49 @@ def interface(text: str, top: str, libraries: list[str] | None = None) -> dict:
     if ports != PORTS:
         raise MacroError(f"{top}: port contract mismatch; expected {PORTS}, got {ports}")
     return ports
+
+
+def io_read_mask(text: str, top: str, libraries: list[str] | None = None) -> int:
+    """Collect constant io_in selects on the elaborated macro boundary.
+
+    Verilator can merge distinct bits at a packed port. Only close a pad loop
+    if the DUT can read that pin. Keep every pin for whole-bus, dynamic or
+    otherwise unresolved accesses, including a bus forwarded to a child.
+    """
+    full = (1 << IO_WIDTH) - 1
+    compilation = compile_tree(parse_text(text), top, libraries)
+    body = next(item.body for item in compilation.getRoot().topInstances if item.name == top)
+    port = body.findPort("io_in")
+    if port.internalExpr is not None or port.internalSymbol is None:
+        return full
+    pin = port.internalSymbol
+    mask = 0
+
+    def visit(node):
+        nonlocal mask
+        if isinstance(node, (ast.ElementSelectExpression, ast.RangeSelectExpression)):
+            if not isinstance(node.value, ast.ValueExpressionBase) or node.value.symbol != pin:
+                return
+            if isinstance(node, ast.ElementSelectExpression):
+                bounds = [node.selector.constant]
+            elif node.selectionKind == ast.RangeSelectionKind.Simple:
+                bounds = [node.left.constant, node.right.constant]
+            else:
+                bounds = []
+            if bounds and all(v is not None and not v.hasUnknown() for v in bounds):
+                indices = [int(v.value) for v in bounds]
+                lo, hi = min(indices), max(indices)
+                if 0 <= lo <= hi < IO_WIDTH:
+                    mask |= ((1 << (hi - lo + 1)) - 1) << lo
+                    # Do not count the base of this select as a whole-bus read.
+                    return ast.VisitAction.Skip
+        elif not isinstance(node, ast.ValueExpressionBase) or node.symbol != pin:
+            return
+        mask = full
+        return ast.VisitAction.Interrupt
+
+    body.visit(visit)
+    return mask or full
 
 
 def declarations(tree, *, allow_udp: bool = False) -> dict:

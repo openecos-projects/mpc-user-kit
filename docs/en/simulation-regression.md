@@ -22,6 +22,8 @@ Standalone commands omit manifest dependencies, per-pin feedback checks and the 
 
 `make lint`, `make check`, `make trace` and `make export` resolve each pad separately to check combinational feedback through output data and enables. A path from input 2 to output 1 is valid. Break same-pin or multi-pin cycles or insert a register. `make netlist-check` checks the returned netlist the same way. Look for `MacroIoLint.io_in[n]` in `build/io-lint.log` to locate the pin.
 
+The check uses the elaborated design to identify possible input reads. Dynamic indices, whole-bus connections and unresolved selects keep all pins in the check.
+
 Each test top must instantiate the macro directly as `dut`. The tools elaborate the actual design and check that `dut` resolves to the module named by `top` in `macro.json` (default `MacroTop`). Update the testbench whenever the design top changes. Export and import repeat this check. It applies to both RTL and netlist simulation.
 
 `make trace` generates `build/waves/rtl-<test>.fst`; `make wave TEST=smoke` opens it in GTKWave. Tests do not need their own `$dumpfile`.

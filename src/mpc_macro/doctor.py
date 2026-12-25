@@ -42,12 +42,12 @@ endmodule
         # Exercise a legal cross-pin path without depending on the user's RTL.
         probe.write_text("""module Probe(input wire clock, reset, input wire [108:0] io_in,
               output wire [108:0] io_out, io_oe);
-  assign io_out = {107'b0, io_in[2], clock};
-  assign io_oe = reset ? 109'b0 : 109'b11;
+  assign io_out = {101'b0, io_in[2] ? 8'hf0 : 8'h0b};
+  assign io_oe = reset ? 109'b0 : 109'hfb;
 endmodule
 """)
         try:
-            run([verilator, "--lint-only", *verilator_flags(), *io_lint_args("Probe"), str(probe)],
+            run([verilator, "--lint-only", *verilator_flags(), *io_lint_args("Probe", probe), str(probe)],
                 work, logs / "pins.log", timeout)
         except MacroError as exc:
             raise MacroError("per-pin lint rejected a legal connection. "

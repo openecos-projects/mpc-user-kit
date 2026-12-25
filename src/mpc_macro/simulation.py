@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from .macro_contract import IO_WIDTH, MacroError
-from .svtools import check_test_dut
+from .svtools import check_test_dut, io_read_mask
 
 
 def run(command: list[str], root: Path, log: Path, timeout: int) -> None:
@@ -41,9 +41,10 @@ def verilator_flags() -> list[str]:
             "-Wno-BLKSEQ"]
 
 
-def io_lint_args(cell: str) -> list[str]:
+def io_lint_args(cell: str, source: str | Path, libraries=()) -> list[str]:
     """Close the pad loop one bit at a time for RTL or a returned netlist."""
-    return ["--top-module", "MacroIoLint", f"-DMPC_LINT_DUT={cell}",
+    mask = io_read_mask(Path(source).read_text(), cell, [Path(lib).read_text() for lib in libraries])
+    return ["--top-module", "MacroIoLint", f"-DMPC_LINT_DUT={cell}", f"-GREAD_MASK={IO_WIDTH}'h{mask:x}",
             str(Path(__file__).with_name("MacroIoLint.sv"))]
 
 
