@@ -5,6 +5,7 @@ module MacroTop (
   output wire [72:0] io_out,
   output wire [72:0] io_oe
 );
+  timeunit 1ns; timeprecision 1ps;
   logic heartbeat;
   always_ff @(posedge clock or posedge reset)
     if (reset) heartbeat <= 1'b0;

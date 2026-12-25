@@ -2,6 +2,22 @@
 
 [English](../en/simulation-regression.md)
 
+## 模板裸仿真
+
+在 Kit 根目录运行 `make bare` 或 `make bare-verilator`，只需 make 和对应仿真工具链。两个入口直接编译 `rtl/MacroTop.sv` 和 `tests/MacroTb.sv`，不读取 `macro.json`，无需 Python、框架、PLL 或 PDK。默认测试成功时显示 `MACRO SMOKE PASS`。也可以直接执行以下两组命令中的一组。
+
+```sh
+iverilog -g2012 -s MacroTb -o smoke.vvp rtl/MacroTop.sv tests/MacroTb.sv
+vvp smoke.vvp
+
+verilator --binary --timing --assert --top-module MacroTb rtl/MacroTop.sv tests/MacroTb.sv
+./obj_dir/VMacroTb
+```
+
+裸仿真不会加载依赖、检查逐位反馈或自动插入外部驱动争用监视器。提交前请使用完整流程。
+
+## 设计验证
+
 `make check` 重新准备 RTL、检查接口、运行 Verilator lint，并运行所有边界测试。`make check TEST=smoke` 选择指定测试。每个测试独立编译和运行。
 
 `make lint`、`make check`、`make trace` 和 `make export` 会逐位模拟引脚回读，检查输入到输出数据或使能的组合反馈。允许输入位 2 驱动输出位 1 等单向路径。若输出又组合依赖同一引脚，或多根引脚构成组合环，应断开反馈或插入寄存器。`make netlist-check` 对网表执行相同检查。查看 `build/io-lint.log` 中的 `MacroIoLint.io_in[n]` 定位引脚。

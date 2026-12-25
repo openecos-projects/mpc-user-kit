@@ -2,6 +2,22 @@
 
 [中文说明](../cn/simulation-regression.md)
 
+## Standalone example
+
+Run `make bare` or `make bare-verilator` in the Kit root with make and the chosen simulator toolchain. Both targets compile only `rtl/MacroTop.sv` and `tests/MacroTb.sv`. They skip `macro.json` and require no Python, frame, PLL or PDK. The default test prints `MACRO SMOKE PASS` on success. You can also run either command pair directly.
+
+```sh
+iverilog -g2012 -s MacroTb -o smoke.vvp rtl/MacroTop.sv tests/MacroTb.sv
+vvp smoke.vvp
+
+verilator --binary --timing --assert --top-module MacroTb rtl/MacroTop.sv tests/MacroTb.sv
+./obj_dir/VMacroTb
+```
+
+Standalone commands omit manifest dependencies, per-pin feedback checks and the external drive monitor. Run the full checks before submission.
+
+## Design validation
+
 `make check` prepares RTL, checks its interface, runs Verilator lint, and executes every boundary test. `make check TEST=smoke` selects one test. Each test compiles and runs separately.
 
 `make lint`, `make check`, `make trace` and `make export` resolve each pad separately to check combinational feedback through output data and enables. A path from input 2 to output 1 is valid. Break same-pin or multi-pin cycles or insert a register. `make netlist-check` checks the returned netlist the same way. Look for `MacroIoLint.io_in[n]` in `build/io-lint.log` to locate the pin.

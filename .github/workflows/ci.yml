@@ -24,7 +24,11 @@ jobs:
       - run: make setup
       - run: make source-tree-check docs-check unit-test
       - run: bash scripts/ci/install_verilator.sh
-      - run: make smoke-test
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends iverilog
+          make bare bare-verilator
+          make smoke-test
       - run: git diff --exit-code && git diff --check
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: failure()

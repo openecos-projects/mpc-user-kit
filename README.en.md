@@ -6,6 +6,8 @@
 
 Connect your design, simulate it with Verilator, and export RTL for the team's backend tools.
 
+Run the [two-file example](docs/en/simulation-regression.md) immediately with `make bare` (Icarus) or `make bare-verilator` (Verilator). For full checks and export, prepare Python 3.11+, Verilator 5.050, a C++ compiler and make. Waveforms require the zlib and lz4 development packages.
+
 ```sh
 make setup
 make init

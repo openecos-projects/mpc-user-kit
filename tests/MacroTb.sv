@@ -2,8 +2,12 @@ module MacroTb;
   timeunit 1ns; timeprecision 1ps;
   logic clock;
   logic reset = 1;
+  // The packed tri-state bus feeds input 2 to output 1. Per-pin lint
+  // independently checks the DUT without this testbench waiver.
+  /* verilator lint_off UNOPTFLAT */
   wire [72:0] io_out, io_oe;
   tri [72:0] io;
+  /* verilator lint_on UNOPTFLAT */
   logic [72:0] test_io_out = 0;
   logic [72:0] test_io_oe = 73'b100;
   MacroTop dut (.clock(clock), .reset(reset), .io_in(io), .io_out(io_out), .io_oe(io_oe));

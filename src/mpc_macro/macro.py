@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .simulation import io_lint_args, run, simulate, verilator_flags
 from .clean import workspace_lock
+from .doctor import doctor
 from .macro_contract import (ARTIFACT_FORMAT, INTERFACE, MacroError, cell_name, child, digest,
                             load_manifest, read_json, write_json)
 from .macro_package import archive, seal, verify
@@ -174,6 +175,9 @@ def export_rtl(root: Path, state: dict, prepared: Path) -> Path:
 
 
 def execute(root: Path, args) -> None:
+    if args.command == "doctor":
+        doctor(root, args.verilator, args.timeout)
+        return
     if args.command == "init":
         initialize(root)
         return
@@ -198,6 +202,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=int, default=180)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("init")
+    sub.add_parser("doctor")
     for name in ("prepare", "lint", "check", "trace", "netlist-check", "export"):
         command = sub.add_parser(name)
         if name in ("check", "trace", "netlist-check"):

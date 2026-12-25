@@ -6,6 +6,8 @@
 
 接入自己的设计，完成 Verilator 仿真，导出 RTL 后提交团队后端工具。
 
+只需模板的两个源文件即可[独立仿真](docs/cn/simulation-regression.md)。下载后可直接执行 `make bare`（Icarus）或 `make bare-verilator`（Verilator）。完整检查和导出请准备 Python 3.11+、Verilator 5.050、C++ 编译器和 make。波形需要 zlib 和 lz4 开发包。
+
 ```sh
 make setup
 make init
