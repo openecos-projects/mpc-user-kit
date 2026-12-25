@@ -22,7 +22,7 @@ Outputs are `dist/<uid>-<first16-content-digest>/` and a matching `.tar`. Use th
 
 The exported `artifact.json.cell` equals `macro.json.top`. Keep the default `MacroTop`. The integration team tracks independent projects by UID and coordinates naming. Editing the optional `describe` changes the archive digest while leaving the top name and RTL fingerprint intact.
 
-Submit the complete tar archive with format 3, kind `rtl-export` and interface `mpc94-v1`. Modules, interfaces and packages keep their names. The `rtl_sha256` field identifies canonical RTL and `content_sha256` identifies the complete revision. For an interface mismatch, check the Kit version and the 94-bit RTL and testbench ports, then export again.
+Submit the complete tar archive with format 3, kind `rtl-export` and interface `mpc109-v1`. Modules, interfaces and packages keep their names. The `rtl_sha256` field identifies canonical RTL and `content_sha256` identifies the complete revision. For an interface mismatch, check the Kit version and the 109-bit RTL and testbench ports, then export again.
 
 The archive contains a single expanded RTL view. Export expands the design and headers with `SYNTHESIS=1` and requires a byte-for-byte match with the canonical RTL under test. If the views differ, export stops. To select the synthesis branch, add `"SYNTHESIS": 1` to `rtl.defines` in `macro.json` and rerun `make check` and `make export`. Testbenches inherit the RTL include paths and all other defines. The Kit removes `SYNTHESIS` from the testbench predefines to keep simulation assertions active. You can also move simulation-only logic to the testbench. The snapshot in `source/macro.json` records the selected defines. Backend flags cannot restore a branch removed during preprocessing.
 

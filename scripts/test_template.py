@@ -20,8 +20,8 @@ def check_feedback(work, command, logs, archive):
     original = archive.read_bytes()
     for target, bit, bad in [
         ('check', 1, good.replace('io_in[2]', 'io_in[3] ? ~io_in[1] : io_in[2]')),
-        ('export', 93, good.replace("92'b0", "~io_in[93], 91'b0")
-                          .replace("94'b11", "{1'b1, 93'b11}")),
+        ('export', 108, good.replace("107'b0", "~io_in[108], 106'b0")
+                          .replace("109'b11", "{1'b1, 108'b11}")),
         ('lint', 1, good.replace('io_in[2], heartbeat', '~io_in[0], io_in[1]')),
     ]:
         source.write_text(bad)
@@ -50,7 +50,7 @@ def check_boundary_failures(work, command, logs, archive):
     no_watchdog = bench.replace('  initial begin #1000; $fatal(1, "test timed out"); end', '')
     partial = bench.replace('io_oe !== 0', 'io_oe[1:0] !== 0')
     guarded = bench.replace("    if (io[1:0] !== 2'b10)", "`ifndef SYNTHESIS\n    if (io[1:0] !== 2'b10)")
-    guarded = guarded.replace("    if (io_oe !== 94", "`endif\n    if (io_oe !== 94")
+    guarded = guarded.replace("    if (io_oe !== 109", "`endif\n    if (io_oe !== 109")
     cases = [
         ('synthesis-assertion', design.replace("io_in[2], heartbeat", "1'b0, heartbeat"),
          guarded, 'loopback mismatch'),
@@ -63,7 +63,7 @@ def check_boundary_failures(work, command, logs, archive):
         ('stopped-clock', design, no_watchdog.replace('always #10 clock = ~clock;',
                                                        'initial #10 clock = 1;'),
          'ended without $finish'),
-        ('reset-output', design.replace("94'b0 : 94'b11", "(94'b1 << 93) : 94'b11"),
+        ('reset-output', design.replace("109'b0 : 109'b11", "(109'b1 << 108) : 109'b11"),
          partial, 'macro IO enabled during reset'),
         ('no-reset', design, bench.replace('logic reset = 1;', 'logic reset = 0;')
          .replace('repeat (3) @(posedge clock);', '#2; $finish;'),
@@ -117,7 +117,7 @@ def main():
         archive = next((work / 'dist').glob('*.tar'))
         manifest = unpack(archive, work / 'relocated')
         assert manifest['cell'] == 'MacroTop' and set(manifest['views']) == {'rtl'}
-        assert manifest["interface"] == "mpc94-v1"
+        assert manifest["interface"] == "mpc109-v1"
         assert "clock" not in manifest
         check_feedback(work, command, logs, archive)
         check_boundary_failures(work, command, logs, archive)

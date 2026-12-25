@@ -2,15 +2,15 @@
 
 [中文说明](../cn/macro-interface.md)
 
-The `mpc94-v1` boundary has exactly these signal ports. Names, directions, widths, and ranges must match in RTL and the signal netlist. Overridable top-level value and type parameters are prohibited, whether declared in the module header or body. Fixed `localparam` declarations are allowed. Fix the hardened configuration before this boundary.
+The `mpc109-v1` boundary has exactly these signal ports. Names, directions, widths, and ranges must match in RTL and the signal netlist. Overridable top-level value and type parameters are prohibited, whether declared in the module header or body. Fixed `localparam` declarations are allowed. Fix the hardened configuration before this boundary.
 
 | Port | Direction | Width | Meaning |
 | --- | --- | --- | --- |
 | `clock` | input | 1 | Functional clock, which may be stopped externally |
 | `reset` | input | 1 | Active-high reset |
-| `io_in` | input | `[93:0]` | External pin inputs |
-| `io_out` | output | `[93:0]` | Output data |
-| `io_oe` | output | `[93:0]` | Per-bit output enable; 1 drives the pin |
+| `io_in` | input | `[108:0]` | External pin inputs |
+| `io_out` | output | `[108:0]` | Output data |
+| `io_oe` | output | `[108:0]` | Per-bit output enable; 1 drives the pin |
 
 Reset must establish known state; `io_oe=0` during reset is required. Drive unused outputs and enables to defined values. Do not depend on a continuously running clock while inactive, or use IO as an undeclared external clock/reset. Document the IO allocation and protocols exercised by your tests.
 
@@ -28,4 +28,4 @@ The template bench uses an ideal 50 MHz clock. For frequency-sensitive logic suc
 
 ## Pad mapping
 
-`io_in`, `io_out` and `io_oe` use the same numbering. Bits 0–65 map to chip pads `user_io[7]` through `user_io[72]`. Bits 66–72 map to `user_io[0]` through `user_io[6]`. Bits 73–93 map directly to pads 73–93. All 94 bits are dedicated to user designs. The board has five separate slot inputs, thirteen PLL inputs and three management signals. Release outputs during reset and drive only the pins needed during operation. See the [Frame board pin map](https://github.com/openecos-projects/mpc-frame/blob/main/integration/docs/en/io-map.md).
+`io_in`, `io_out` and `io_oe` use the same numbering. Bits 0–65 map to chip pads `user_io[7]` through `user_io[72]`. Bits 66–72 map to `user_io[0]` through `user_io[6]`. Bits 73–108 map directly to pads 73–108. All 109 bits are dedicated to user designs. The board has five separate slot inputs, four PLL inputs (`pll_en` and `pll_cfg[2:0]`) and three management signals. Release outputs during reset and drive only the pins needed during operation. See the [Frame board pin map](https://github.com/openecos-projects/mpc-frame/blob/main/integration/docs/en/io-map.md).

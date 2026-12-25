@@ -18,7 +18,7 @@ make trace
 make export
 ```
 
-用户设计有 94 位双向 IO，只接一个 `clock`。SoC 用独立引脚或管理 UART 选择槽位和[工作时钟](docs/cn/macro-interface.md)。
+用户设计有 109 位双向 IO，只接一个 `clock`。SoC 用独立引脚或管理 UART 选择槽位和[工作时钟](docs/cn/macro-interface.md)。
 
 `make init` 无需名称参数。项目说明可填写在 `macro.json.describe` 中，默认空字符串，也可以省略。源码顶层由 `macro.json.top` 指定，默认 `MacroTop`；导出顶层名称见 `artifact.json.cell`，不受说明文字影响。
 

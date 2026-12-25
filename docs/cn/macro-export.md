@@ -22,7 +22,7 @@ make export TIMEOUT=600
 
 `artifact.json.cell` 与 `macro.json.top` 相同。保留默认的 `MacroTop`，集成方按 UID 区分独立项目并统一处理命名。可选的 `describe` 只保存项目说明。修改说明会改变完整导出包的内容摘要，顶层名和 RTL 指纹保持不变。
 
-提交完整 tar 包，使用格式 3、类型 `rtl-export`、接口 `mpc94-v1`。module、interface、package 均保留原名。`rtl_sha256` 标识规范 RTL，`content_sha256` 标识完整导出版本。接口不匹配时请核对 Kit 版本，检查 RTL 和测试台的 94 位端口后重新导出。
+提交完整 tar 包，使用格式 3、类型 `rtl-export`、接口 `mpc109-v1`。module、interface、package 均保留原名。`rtl_sha256` 标识规范 RTL，`content_sha256` 标识完整导出版本。接口不匹配时请核对 Kit 版本，检查 RTL 和测试台的 109 位端口后重新导出。
 
 导出包只有一份已经展开的 RTL。工具用 `SYNTHESIS=1` 重新展开设计及其头文件，并与本次测试的规范 RTL 逐字节比较。两份结果不一致时停止导出。需要综合分支时，在 `macro.json` 的 `rtl.defines` 中加入 `"SYNTHESIS": 1`，再运行 `make check` 和 `make export`。测试台继承 RTL 的头文件路径和其他编译宏，工具会从测试台的预定义中移除 `SYNTHESIS`，保留仿真断言。也可将纯仿真逻辑移到测试台。交付包内的 `source/macro.json` 记录选用的编译宏，后端增加宏定义无法重新选择已展开的分支。
 

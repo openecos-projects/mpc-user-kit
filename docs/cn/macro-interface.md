@@ -2,15 +2,15 @@
 
 [English](../en/macro-interface.md)
 
-`mpc94-v1` 顶层仅有以下信号端口，名称、方向、宽度、下标均固定。RTL 和信号网表必须一致，顶层不能有可覆盖的参数，包括模块头和模块体内的值参数、类型参数；固定的 `localparam` 可以使用。硬化配置应在此边界之前固定。
+`mpc109-v1` 顶层仅有以下信号端口，名称、方向、宽度、下标均固定。RTL 和信号网表必须一致，顶层不能有可覆盖的参数，包括模块头和模块体内的值参数、类型参数；固定的 `localparam` 可以使用。硬化配置应在此边界之前固定。
 
 | 端口 | 方向 | 宽度 | 含义 |
 | --- | --- | --- | --- |
 | `clock` | input | 1 | 设计工作时钟，可被外部停止 |
 | `reset` | input | 1 | 高有效复位 |
-| `io_in` | input | `[93:0]` | 外部引脚输入 |
-| `io_out` | output | `[93:0]` | 输出数据 |
-| `io_oe` | output | `[93:0]` | 逐位输出使能，1 为驱动 |
+| `io_in` | input | `[108:0]` | 外部引脚输入 |
+| `io_out` | output | `[108:0]` | 输出数据 |
+| `io_oe` | output | `[108:0]` | 逐位输出使能，1 为驱动 |
 
 复位期间设计必须进入已知状态，要求 `io_oe=0`。未使用的输出和使能必须给确定值。不能依赖未运行期间的持续时钟，也不要把 IO 当成未声明的外部时钟或复位。测试与实现需明确自己使用的 IO 位及协议。
 
@@ -28,4 +28,4 @@
 
 ## 引脚映射
 
-`io_in`、`io_out` 和 `io_oe` 使用同一套编号。位 0–65 对应芯片 `user_io[7]` 至 `user_io[72]`，位 66–72 对应 `user_io[0]` 至 `user_io[6]`，位 73–93 对应同号引脚。所有 94 位均专供用户设计。板端使用独立的 5 位选槽、13 位 PLL 配置和 3 根管理信号。复位时关闭全部输出，运行时只驱动应用所需的位。接线见 [Frame 板级引脚](https://github.com/openecos-projects/mpc-frame/blob/main/integration/docs/cn/io-map.md)。
+`io_in`、`io_out` 和 `io_oe` 使用同一套编号。位 0–65 对应芯片 `user_io[7]` 至 `user_io[72]`，位 66–72 对应 `user_io[0]` 至 `user_io[6]`，位 73–108 对应同号引脚。所有 109 位均专供用户设计。板端使用独立的 5 位选槽、4 根 PLL 配置引脚（`pll_en`、`pll_cfg[2:0]`）和 3 根管理信号。复位时关闭全部输出，运行时只驱动应用所需的位。接线见 [Frame 板级引脚](https://github.com/openecos-projects/mpc-frame/blob/main/integration/docs/cn/io-map.md)。
